@@ -1,0 +1,2895 @@
+<!doctype html>
+<html lang="ko" data-font="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#5E7D2E">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="자가체크">
+<title>건강 자가 체크</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<script>(function(){var g=/googleusercontent\.com$|script\.google\.com$/.test(location.hostname)||!/^https?:$/.test(location.protocol);if(g){var l=document.querySelectorAll('link[rel="manifest"],link[rel="apple-touch-icon"],link[rel="icon"]');for(var i=0;i<l.length;i++)l[i].parentNode.removeChild(l[i]);}})();</script>
+<script>try{var f=localStorage.getItem("ckl.fontScale");if(f==="large"||f==="xlarge")document.documentElement.setAttribute("data-font",f);}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 자가진단 체크리스트 — 따뜻한 베이지/올리브 테마 (파랑·청록·보라 사용 금지) */
+:root {
+  --bg: #F3ECDD;
+  --surface: #FBF7EE;
+  --ink: #3A3125;
+  --ink-soft: #6B5E4B;
+  --line: #E2D7C1;
+  --primary: #5E7D2E;
+  --primary-soft: #E1EBC8;
+  --lv1: #466E25; --lv1-bg: #E4EFD2;
+  --lv2: #8A5A10; --lv2-bg: #F6E6C4;
+  --lv3: #9C3B22; --lv3-bg: #F5DCCF;
+  /* 파생 톤(모두 따뜻한 계열) */
+  --primary-ink: #4B6623;   /* 베이지 위 올리브 글자: AA */
+  --primary-press: #4F6A26;
+  --no-fill: #6B5E4B;
+  --shadow: 0 1px 2px rgba(58, 49, 37, .06), 0 10px 28px rgba(58, 49, 37, .08);
+  --radius: 22px;
+  --scale: 1;
+  --pad-x: 16px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: light;
+  accent-color: #5E7D2E;
+}
+html[data-font="large"] { --scale: 1.2; }
+html[data-font="xlarge"] { --scale: 1.45; }
+
+*, *::before, *::after { box-sizing: border-box; }
+* { -webkit-tap-highlight-color: transparent; }
+html {
+  font-size: calc(20px * var(--scale));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  overflow-x: hidden;
+}
+::selection { background: var(--primary-soft); color: var(--ink); }
+a { color: var(--primary-ink); }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 12px; }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible, [data-focus]:focus, [data-focus]:focus-visible { outline: none; box-shadow: none; }
+.nw { white-space: nowrap; }
+.keep-token { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { flex: none; }
+
+/* ---------- 레이아웃 ---------- */
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(243, 236, 221, .94);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
+}
+.topbar-in {
+  max-width: 980px; margin: 0 auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  font-size: 16px; line-height: 1.2;
+}
+.brand { display: flex; align-items: center; gap: 8px; color: var(--primary-ink); font-weight: 700; font-size: 17px; margin-right: auto; min-width: 0; }
+.brand svg { width: 26px; height: 26px; }
+.font-ctl { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 3px; gap: 2px; }
+.font-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 56px; min-height: 56px; padding: 2px 6px;
+  border: 0; border-radius: 13px; background: transparent; color: var(--ink-soft);
+  cursor: pointer; touch-action: manipulation;
+}
+.font-btn .g { font-weight: 700; line-height: 1; color: var(--ink); }
+.font-btn .g1 { font-size: 17px; } .font-btn .g2 { font-size: 20px; } .font-btn .g3 { font-size: 23px; }
+.font-lbl { font-size: 16px; margin-top: 1px; white-space: nowrap; letter-spacing: -.02em; }
+.font-btn[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.font-btn[aria-pressed="true"] .g { color: #fff; }
+.home-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 56px; padding: 0 12px; border-radius: 14px;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font-weight: 700; font-size: 16px; cursor: pointer; touch-action: manipulation; white-space: nowrap;
+}
+.home-btn svg { width: 20px; height: 20px; }
+
+.screen {
+  flex: 1; width: 100%; max-width: 760px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: 1.1rem max(var(--pad-x), env(safe-area-inset-right)) calc(1.4rem + env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
+}
+.enter { animation: enter .34s var(--ease) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.q-swap { animation: qswap .3s var(--ease) both; }
+@keyframes qswap { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 공통 요소 ---------- */
+.title { font-size: 1.4rem; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
+.lead { color: var(--ink-soft); margin-top: .4rem; }
+.eyebrow { display: flex; align-items: center; gap: .4em; color: var(--primary-ink); font-weight: 700; font-size: .9rem; }
+.eyebrow svg { width: 1.2em; height: 1.2em; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.stack > * + * { margin-top: 1rem; }
+.spacer { flex: 1; min-height: .5rem; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45em;
+  min-height: 56px; padding: .55em 1.1em;
+  border-radius: 16px; border: 2px solid transparent;
+  font-weight: 700; font-size: 1rem; line-height: 1.3; text-align: center;
+  cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background-color .15s, border-color .15s, transform .1s, box-shadow .15s;
+}
+.btn svg { width: 1.15em; height: 1.15em; }
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
+.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 3px 0 var(--primary-press); }
+.btn-primary:hover { background: var(--primary-press); }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.btn-secondary:hover { border-color: #CDBFA4; }
+.btn-ghost { background: transparent; color: var(--primary-ink); padding-left: .6em; padding-right: .6em; }
+.btn-ghost:hover { background: rgba(94, 125, 46, .08); }
+.btn-lg { font-size: 1.15rem; min-height: 64px; padding: .6em 1.2em; border-radius: 18px; }
+.btn-block { display: flex; width: 100%; }
+.btn-row { display: flex; gap: .75rem; flex-wrap: wrap; }
+.btn-row > .btn { flex: 1 1 12rem; }
+
+.err {
+  display: flex; align-items: flex-start; gap: .4em;
+  color: var(--lv3); font-weight: 500; font-size: .9rem; margin-top: .45rem;
+}
+.err:empty { display: none; }
+.err svg { width: 1.1em; height: 1.1em; margin-top: .25em; }
+
+/* ---------- 시작 ---------- */
+.start { text-align: center; align-items: center; }
+.welcome-motion { width: min(64vw, 240px); aspect-ratio: 1; margin: .2rem auto .4rem; display: grid; place-items: center; }
+.welcome-motion > svg, .motion-fallback > svg { width: 100%; height: 100%; }
+.start .title { font-size: 1.6rem; }
+.start .lead { max-width: 30em; margin: .6rem auto 0; }
+.points { list-style: none; padding: 0; margin: 1.2rem auto 0; text-align: left; max-width: 28em; width: 100%; }
+.points li { display: flex; gap: .6em; align-items: flex-start; padding: .55rem 0; border-top: 1px dashed var(--line); }
+.points li:first-child { border-top: 0; }
+.points svg { width: 1.2em; height: 1.2em; color: var(--primary); margin-top: .2em; }
+.font-pick { margin: 1.2rem auto 0; padding: 1rem; width: 100%; max-width: 30em; }
+.font-pick h2 { font-size: .95rem; font-weight: 700; color: var(--ink-soft); margin-bottom: .6rem; }
+.font-pick .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.font-pick button {
+  min-height: 72px; border-radius: 16px; border: 2px solid var(--line); background: var(--bg);
+  cursor: pointer; touch-action: manipulation; padding: .3rem .2rem; line-height: 1.2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+}
+.font-pick .s { font-size: .8rem; color: var(--ink-soft); font-weight: 500; }
+.font-pick b { font-weight: 700; }
+.font-pick button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.font-pick button[aria-pressed="true"] .s { color: var(--primary-ink); font-weight: 700; }
+.start .btn-lg { margin-top: 1.4rem; max-width: 26rem; }
+
+/* ---------- 기본 정보 ---------- */
+.form { padding: 1.2rem; margin-top: 1.2rem; }
+.field + .field { margin-top: 1.4rem; }
+.label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4em; font-weight: 700; margin-bottom: .45rem; }
+.tag { font-size: .8rem; font-weight: 700; padding: .1em .55em; border-radius: 99px; background: var(--lv3-bg); color: var(--lv3); }
+.tag.optional { background: var(--line); color: var(--ink-soft); }
+.hint { color: var(--ink-soft); font-size: .85rem; margin-top: .35rem; }
+.hint.ok { color: var(--lv1); font-weight: 500; }
+.input {
+  width: 100%; min-height: 60px; padding: .45em .7em;
+  font: inherit; font-size: 1.1rem; color: var(--ink);
+  background: #fff; border: 2px solid var(--line); border-radius: 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.input::placeholder { color: #9A8D78; }
+.input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); outline: none; }
+.input[aria-invalid="true"] { border-color: var(--lv3); }
+.input:-webkit-autofill, .input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 100px #fff inset; -webkit-text-fill-color: var(--ink); }
+.input.birth { letter-spacing: .12em; max-width: 12em; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.seg-btn {
+  min-height: 72px; border-radius: 16px; border: 2px solid var(--line); background: #fff;
+  font-weight: 700; font-size: 1.1rem; cursor: pointer; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; gap: .4em; padding: .3em .5em;
+}
+.seg-btn small { display: block; font-size: .8rem; font-weight: 500; color: var(--ink-soft); }
+.seg-btn .ck { width: 1.1em; height: 1.1em; opacity: 0; }
+.seg-btn[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.seg-btn[aria-pressed="true"] .ck { opacity: 1; }
+.seg-btn[aria-pressed="true"] small { color: var(--primary-ink); }
+
+/* ---------- 하단 고정 액션 ---------- */
+.dock {
+  position: static; bottom: 0; z-index: 5;
+  margin: 1rem calc(-1 * var(--pad-x)) calc(-1.4rem - env(safe-area-inset-bottom));
+  padding: .8rem var(--pad-x) calc(.8rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(243, 236, 221, 0), var(--bg) .8rem);
+}
+.dock-info { color: var(--ink-soft); font-size: .9rem; text-align: center; margin-bottom: .5rem; }
+.dock-info b { color: var(--ink); font-size: 1.1rem; }
+.dock-row { display: flex; align-items: center; gap: .8rem; }
+.dock-row .dock-info { margin: 0; line-height: 1.25; flex: none; }
+.dock-row .btn { flex: 1; }
+html:has(.dock) { scroll-padding-bottom: 14rem; }
+html { scroll-padding-top: 84px; }
+.nav-row { display: flex; justify-content: space-between; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
+
+/* ---------- 체크리스트 선택 ---------- */
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .8rem; margin-top: 1.1rem; }
+.pick {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: .35rem; text-align: left;
+  padding: .75rem .9rem .7rem; border-radius: var(--radius);
+  background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow);
+  cursor: pointer; touch-action: manipulation; transition: border-color .15s, background-color .15s, transform .1s;
+}
+.pick:active { transform: scale(.99); }
+.pick-top { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.pick-ico { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 12px; background: var(--primary-soft); color: var(--primary-ink); display: grid; place-items: center; }
+.pick-ico svg { width: 60%; height: 60%; }
+.pick-title { flex: 1; min-width: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.35; overflow-wrap: normal; }
+.pick-desc { color: var(--ink-soft); font-size: .85rem; line-height: 1.45; }
+.pick-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.pick-meta { color: var(--ink-soft); font-size: .8rem; font-weight: 500; }
+.pick-state { display: inline-flex; align-items: center; gap: .35em; color: var(--ink-soft); font-size: .8rem; font-weight: 700; margin-left: auto; white-space: nowrap; }
+.pick-box { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2.5px solid #BFAF93; display: grid; place-items: center; background: #fff; }
+.pick-box svg { width: 70%; height: 70%; color: #fff; opacity: 0; }
+.pick[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.pick[aria-pressed="true"] .pick-ico { background: var(--surface); }
+.pick[aria-pressed="true"] .pick-box { background: var(--primary); border-color: var(--primary); }
+.pick[aria-pressed="true"] .pick-box svg { opacity: 1; }
+.pick[aria-pressed="true"] .pick-state { color: var(--primary-ink); }
+
+/* ---------- 문항 ---------- */
+.q-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; margin: -.4rem 0 .6rem; }
+.q-top .btn { min-height: 56px; font-size: .8rem; padding: .3em .7em; }
+.chip { background: var(--surface); border: 1.5px solid var(--line); color: var(--ink); }
+.q-meta { display: flex; justify-content: space-between; align-items: flex-end; gap: .6rem; }
+.q-cl { min-width: 0; }
+.q-cl .eyebrow { font-size: .85rem; line-height: 1.35; align-items: flex-start; }
+.q-cl .eyebrow svg { margin-top: .1em; }
+.q-of { color: var(--ink-soft); font-weight: 500; font-size: 1em; white-space: nowrap; }
+.q-count { flex: none; color: var(--ink-soft); font-size: .85rem; white-space: nowrap; line-height: 1.2; }
+.q-count b { color: var(--ink); font-size: 1.6em; font-weight: 700; }
+.page-number { color: var(--ink-soft); font-size: .75em; font-weight: 500; white-space: nowrap; }
+.progress { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: .5rem; }
+.progress > i { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .35s var(--ease); }
+.q-card { margin-top: 1rem; padding: 1.1rem 1rem 1.2rem; }
+.q-section { display: inline-block; font-size: .8rem; font-weight: 700; color: var(--primary-ink); background: var(--primary-soft); border-radius: 99px; padding: .15em .75em; margin-bottom: .7rem; }
+.q-text { font-size: 1.2rem; font-weight: 500; line-height: 1.55; letter-spacing: -.01em; }
+.q-no { color: var(--primary-ink); font-weight: 700; margin-right: .25em; }
+.answers { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.answer {
+  min-height: 72px; font-size: 1.2rem; border-radius: 18px;
+  background: #fff; color: var(--ink); border: 2.5px solid #CDBFA4;
+  box-shadow: 0 3px 0 #E2D7C1;
+}
+.answer .ico { width: 1.25em; height: 1.25em; border-radius: 50%; display: grid; place-items: center; border: 2px solid currentColor; opacity: .55; }
+.answer .ico svg { width: 75%; height: 75%; }
+.answer.yes[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 3px 0 var(--primary-press); }
+.answer.no[aria-pressed="true"] { background: var(--no-fill); border-color: var(--no-fill); color: #fff; box-shadow: 0 3px 0 #54493A; }
+.answer[aria-pressed="true"] .ico { opacity: 1; background: #fff; }
+.answer.yes[aria-pressed="true"] .ico { color: var(--primary); border-color: #fff; }
+.answer.no[aria-pressed="true"] .ico { color: var(--no-fill); border-color: #fff; }
+.answer-note { text-align: center; color: var(--ink-soft); font-size: .8rem; margin-top: .5rem; }
+
+/* 목록 모드 */
+.list { margin-top: 1rem; overflow: hidden; }
+.list-sec { padding: .7rem 1rem .5rem; font-weight: 700; color: var(--primary-ink); background: var(--primary-soft); font-size: .9rem; border-top: 1px solid var(--line); }
+.list-sec:first-child { border-top: 0; }
+.list-item {
+  width: 100%; display: flex; align-items: flex-start; gap: .55rem; text-align: left;
+  min-height: 64px; padding: .8rem .7rem; border: 0; border-top: 1px solid var(--line);
+  background: transparent; cursor: pointer; touch-action: manipulation; font-size: 1.05rem; line-height: 1.55;
+  transition: background-color .15s;
+}
+.list-item:first-child, .list-sec + .list-item { border-top: 0; }
+.list-item:focus-visible { outline-offset: -3px; border-radius: 0; }
+.tick { flex: none; width: 1.35em; height: 1.35em; margin-top: .1em; border-radius: 9px; border: 2.5px solid #BFAF93; background: #fff; display: grid; place-items: center; }
+.tick svg { width: 80%; height: 80%; color: #fff; opacity: 0; }
+.list-item .no { color: var(--ink-soft); font-weight: 700; }
+.list-item .txt { flex: 1; min-width: 0; }
+.list-item[aria-checked="true"] { background: var(--primary-soft); }
+.list-item[aria-checked="true"] .tick { background: var(--primary); border-color: var(--primary); }
+.list-item[aria-checked="true"] .tick svg { opacity: 1; }
+.list-item[aria-checked="true"] .no { color: var(--primary-ink); }
+
+/* ---------- 결과 ---------- */
+.res-head { text-align: center; }
+.check-motion { width: 5.5rem; height: 5.5rem; margin: .4rem auto 0; display: grid; place-items: center; color: var(--primary); }
+.check-motion > svg { width: 100%; height: 100%; }
+.score { text-align: center; margin-top: .5rem; color: var(--ink-soft); }
+.score b { font-size: 3rem; line-height: 1.1; color: var(--ink); font-weight: 700; }
+.score span { font-size: 1.1rem; margin-left: .2em; }
+.verdict { margin-top: 1rem; padding: 1.1rem 1.2rem; border-radius: var(--radius); border: 2px solid transparent; }
+.verdict .badge { display: inline-flex; align-items: center; gap: .35em; font-weight: 700; font-size: .9rem; border-radius: 99px; padding: .15em .8em; background: #fff; }
+.verdict .badge svg { width: 1.1em; height: 1.1em; }
+.verdict p { font-weight: 700; font-size: 1.15rem; line-height: 1.55; margin-top: .55rem; }
+.lv0 { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.lv1 { background: var(--lv1-bg); border-color: #C6DBA8; color: var(--lv1); }
+.lv2 { background: var(--lv2-bg); border-color: #E8CF97; color: var(--lv2); }
+.lv3 { background: var(--lv3-bg); border-color: #E7B9A4; color: var(--lv3); }
+.levels { margin-top: 1rem; overflow: hidden; }
+.levels h3 { font-size: .9rem; color: var(--ink-soft); padding: .8rem 1rem .4rem; font-weight: 700; }
+.lvl-row { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: flex-start; padding: .8rem 1rem; border-top: 1px solid var(--line); font-size: .95rem; color: var(--ink-soft); }
+.lvl-row .rng { flex: none; font-weight: 700; min-width: 6.2em; color: var(--ink); }
+.lvl-row > span:last-child { flex: 1 1 11em; min-width: 0; }
+.lvl-row .me { display: none; }
+.lvl-row.on { font-weight: 700; }
+.lvl-row.on .rng { color: inherit; }
+.lvl-row.on .me { display: inline-flex; align-items: center; gap: .2em; font-size: .8rem; background: #fff; border-radius: 99px; padding: .05em .55em; margin-left: .4em; white-space: nowrap; vertical-align: middle; }
+.lvl-row .me svg { width: 1em; height: 1em; }
+.lvl-row.on.lv1, .lvl-row.on.lv2, .lvl-row.on.lv3 { border-color: transparent; }
+.checked-list { margin-top: 1rem; padding: .3rem 0; }
+.checked-list summary { cursor: pointer; padding: .7rem 1rem; font-weight: 700; min-height: 56px; display: flex; align-items: center; gap: .4em; color: var(--primary-ink); list-style: none; }
+.checked-list summary::-webkit-details-marker { display: none; }
+.checked-list summary svg { width: 1.1em; height: 1.1em; transition: transform .2s; }
+.checked-list[open] summary svg { transform: rotate(90deg); }
+.checked-list ul { margin: 0; padding: 0 1rem .6rem; list-style: none; }
+.checked-list li { display: flex; gap: .5em; padding: .45rem 0; border-top: 1px dashed var(--line); font-size: .95rem; }
+.checked-list li svg { width: 1.1em; height: 1.1em; color: var(--primary); margin-top: .3em; }
+
+/* ---------- 요약 ---------- */
+.sum-patient { padding: 1rem 1.1rem; margin-top: 1rem; }
+.sum-patient dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem 1rem; }
+.sum-patient dt { color: var(--ink-soft); }
+.sum-patient dd { margin: 0; font-weight: 700; }
+.sum-patient dl > div { display: contents; }
+.sum-patient dl > .sum-name { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.sum-name dd { max-width: 100%; overflow-wrap: anywhere; }
+.sum-card { padding: 1rem 1.1rem; margin-top: .9rem; }
+.sum-card-head { display: flex; align-items: center; gap: .6rem; }
+.sum-card-head .pick-ico { width: 2.2rem; height: 2.2rem; border-radius: 12px; }
+.sum-card-head h3 { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.35; overflow-wrap: normal; }
+.sum-cnt { margin-top: .5rem; font-weight: 700; color: var(--ink-soft); }
+.sum-cnt b { color: var(--ink); font-size: 1.2rem; }
+.sum-card .verdict { margin-top: .7rem; padding: .8rem 1rem; }
+.sum-card .verdict p { font-size: 1rem; }
+.sum-edit { margin-top: .5rem; min-height: 56px; font-size: .9rem; }
+.sum-actions-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.submit-note { color: var(--ink-soft); font-size: .85rem; text-align: center; margin-top: .55rem; }
+
+/* ---------- 저장 / 완료 / 오류 ---------- */
+.center { text-align: center; align-items: center; justify-content: center; }
+.status-motion { width: min(56vw, 220px); aspect-ratio: 1; margin: 0 auto .6rem; display: grid; place-items: center; color: var(--primary); }
+.status-motion > svg { width: 100%; height: 100%; }
+.center .title { font-size: 1.55rem; }
+.center .lead { max-width: 26em; margin: .6rem auto 0; }
+.save-detail { max-width: 100%; }
+.countdown { margin-top: 1.2rem; color: var(--ink-soft); font-size: .9rem; }
+.countdown b { color: var(--ink); }
+.center .btn-lg { margin-top: 1.4rem; width: 100%; max-width: 24rem; }
+.center .btn-ghost { margin-top: .4rem; }
+.err-ico { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--lv3-bg); color: var(--lv3); display: grid; place-items: center; margin: 0 auto 1rem; }
+.err-ico svg { width: 55%; height: 55%; }
+.dots { display: flex; gap: 12px; justify-content: center; }
+.dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--primary); animation: dot 1.1s infinite ease-in-out both; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 0%, 80%, 100% { transform: scale(.5); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
+
+/* ---------- 모달 ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(58, 49, 37, .45);
+  animation: fade .2s ease both;
+  overflow-y: auto;
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.modal-card {
+  width: 100%; max-width: 30rem; background: var(--surface); border-radius: 24px; padding: 1.4rem 1.2rem 1.2rem;
+  text-align: center; box-shadow: 0 20px 60px rgba(58, 49, 37, .3); animation: enter .25s var(--ease) both;
+}
+.modal-ico { width: 3.4rem; height: 3.4rem; border-radius: 50%; margin: 0 auto .7rem; display: grid; place-items: center; background: var(--lv2-bg); color: var(--lv2); }
+.modal-ico svg { width: 55%; height: 55%; }
+.modal-ico:empty { display: none; }
+.modal-title { font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+.modal-msg { color: var(--ink-soft); margin-top: .5rem; }
+.modal-msg b { color: var(--ink); font-size: 1.2em; }
+.modal-actions { display: grid; gap: .6rem; margin-top: 1.2rem; }
+.noscript { padding: 2rem; font-size: 1.2rem; }
+
+/* ---------- v2: 선택 화면 구역 ---------- */
+.zone { margin-top: 1.1rem; }
+.zone-title { font-size: .9rem; font-weight: 700; color: var(--ink-soft); margin-bottom: .5rem; }
+.zone .picks { margin-top: 0; }
+.pick-herbal { border-width: 2.5px; }
+.pick-herbal .pick-ico { width: 2.6rem; height: 2.6rem; }
+.pick-herbal .pick-title { font-size: 1.15rem; }
+.sex-need { margin-top: .7rem; padding: .9rem 1rem; border-color: #E8CF97; background: var(--lv2-bg); }
+.sex-need .label { color: var(--lv2); }
+
+/* ---------- v2: 문진표 영역 화면 ---------- */
+.sec-title { margin-top: 1rem; }
+.sec-lead { font-size: .9rem; }
+.intro { display: flex; gap: .5em; align-items: flex-start; margin-top: .7rem; padding: .8rem 1rem; background: var(--primary-soft); border-color: #C6DBA8; color: var(--primary-ink); font-weight: 500; }
+.intro svg { width: 1.2em; height: 1.2em; margin-top: .2em; }
+.items { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; margin-top: 1rem; }
+.it-card { padding: .9rem 1rem; transition: border-color .15s, background-color .15s; }
+.it-card.is-on { border-color: var(--primary); }
+.it-card.is-unsure { border-color: #E8CF97; background: #FCF6E8; }
+.it-q { font-weight: 700; font-size: 1.05rem; line-height: 1.5; }
+.it-hint { margin-top: .2rem; }
+.it-note { display: flex; gap: .5em; align-items: flex-start; color: var(--ink-soft); font-size: .9rem; padding: 0 .2rem; }
+.it-note svg { width: 1.1em; height: 1.1em; margin-top: .25em; }
+.it-check {
+  width: 100%; display: flex; align-items: flex-start; gap: .65rem; text-align: left;
+  min-height: 56px; padding: .35rem .1rem; border: 0; background: transparent; cursor: pointer;
+  font-size: 1.05rem; line-height: 1.55; touch-action: manipulation;
+}
+.it-check-t { flex: 1; min-width: 0; }
+.it-check:focus-visible { outline-offset: 2px; }
+.it-check[aria-checked="true"] .tick { background: var(--primary); border-color: var(--primary); }
+.it-check[aria-checked="true"] .tick svg { opacity: 1; }
+.it-check[aria-checked="true"] .it-check-t { font-weight: 700; color: var(--primary-ink); }
+.opts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .5rem; margin-top: .6rem; }
+.opt {
+  display: flex; align-items: center; justify-content: center; gap: .35em;
+  min-height: 56px; padding: .35em .6em; border-radius: 14px; border: 2px solid #CDBFA4; background: #fff;
+  font-weight: 700; font-size: 1rem; line-height: 1.3; text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.opt .ck { width: 1em; height: 1em; display: none; }
+.opt .ck svg { width: 100%; height: 100%; }
+.opt[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.opt[aria-pressed="true"] .ck { display: inline-block; }
+.num-row { display: flex; align-items: center; gap: 8px; margin-top: .6rem; max-width: 22rem; min-width: 0; }
+.num-btn { min-width: 56px; width: 56px; flex: none; padding: 0; font-size: 1.2rem; }
+.num-btn svg { width: 1.1em; height: 1.1em; }
+.num-error { color: var(--lv3); }
+.num-error:empty { display: none; }
+.input.num { width: 5.5em; min-width: 56px; flex: 0 1 auto; text-align: center; font-weight: 700; padding-left: .3rem; padding-right: .3rem; }
+.unit { font-weight: 700; color: var(--ink-soft); flex: none; white-space: nowrap; }
+.input.sel { min-width: 56px; margin-top: .6rem; appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B5E4B' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7em center / 1.1em; padding-right: 2.2em; }
+.input.area { min-height: 6em; resize: vertical; line-height: 1.5; }
+.it-card > .input, .it-card > textarea { margin-top: .6rem; }
+.parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; margin-top: .6rem; }
+.part { min-width: 0; }
+.part-lbl { display: block; font-weight: 700; color: var(--ink-soft); font-size: .9rem; margin-bottom: .2rem; }
+.part .num-row, .part .opts-grid, .part .input.sel { margin-top: 0; }
+.fu { margin-top: .7rem; padding-top: .6rem; border-top: 1px dashed var(--line); }
+.unsure-row { display: flex; justify-content: flex-end; margin-top: .4rem; }
+.unsure-btn {
+  display: inline-flex; align-items: center; gap: .35em; min-height: 56px; min-width: 56px; padding: 0 .8em;
+  border-radius: 99px; border: 2px dashed #CDBFA4; background: transparent; color: var(--ink-soft);
+  font-weight: 700; font-size: .85rem; cursor: pointer; touch-action: manipulation;
+}
+.unsure-btn .q { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--line); color: var(--ink); font-weight: 700; }
+.unsure-btn[aria-pressed="true"] { border-style: solid; border-color: var(--lv2); background: var(--lv2-bg); color: var(--lv2); }
+.unsure-btn[aria-pressed="true"] .q { background: var(--lv2); color: #fff; }
+.unsure-tag { color: var(--lv2); }
+.sec-sum { list-style: none; margin: .6rem 0 0; padding: 0; }
+.sec-sum li { display: flex; justify-content: space-between; gap: .8rem; padding: .4rem 0; border-top: 1px dashed var(--line); font-size: .9rem; }
+.sec-sum .ss-t { min-width: 0; }
+.sec-sum .ss-n { flex: none; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+
+.note-box { display: flex; gap: .5em; align-items: flex-start; margin-top: .6rem; padding: .7rem .9rem; border-radius: 14px; background: var(--lv2-bg); color: #6E4A0E; font-size: .9rem; }
+.note-box svg { flex: none; width: 1.15em; height: 1.15em; margin-top: .2em; color: var(--lv2); }
+.grp { display: grid; gap: .8rem; padding: .9rem; border-radius: var(--radius); background: rgba(225, 235, 200, .45); border: 1px solid #D5E2B8; }
+.grp-title { font-weight: 700; color: var(--primary-ink); }
+.pair-row { padding: .5rem .9rem; }
+.pair-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pair-cols.independent { row-gap: .4rem; }
+.pair-or { text-align: center; font-size: .8rem; font-weight: 700; color: var(--ink-soft); padding: .15rem 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); margin: .2rem 0; }
+.it-card.compact { padding: .25rem 0; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.it-card.compact + .it-card.compact { border-top: 1px dashed var(--line); }
+.it-card.compact > .it-check { flex: 1 1 10rem; }
+.it-card.compact > .unsure-row { margin-top: 0; }
+.it-card.compact > .it-q, .it-card.compact > .opts-grid, .it-card.compact > .note-box, .it-card.compact > .it-hint { flex-basis: 100%; }
+.it-card.compact.is-unsure { background: #FCF6E8; border-radius: 12px; }
+@media (min-width: 640px) {
+  .pair-cols { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .8rem; }
+  .pair-cols.independent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair-or { border: 0; border-left: 1px dashed var(--line); border-right: 1px dashed var(--line); padding: 0 .5rem; display: flex; align-items: center; margin: 0; }
+}
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 479px) {
+  .brand { display: none; }
+  .topbar-in { justify-content: space-between; }
+  html[data-font]:not([data-font="normal"]) .it-card.card:has(.it-check .keep-token) { padding-inline: .65rem; }
+  html[data-font]:not([data-font="normal"]) .it-check:has(.keep-token) { display: block; }
+  html[data-font]:not([data-font="normal"]) .it-check:has(.keep-token) .tick {
+    display: inline-grid; vertical-align: middle; margin-inline-end: .45em;
+  }
+}
+@media (max-width: 399px) {
+  .topbar-in { padding-left: 8px; padding-right: 8px; gap: 6px; }
+  .home-btn { padding: 0 10px; }
+  .home-btn svg { display: none; }
+}
+@media (max-width: 339px) {
+  .font-btn { min-width: 50px; padding: 2px 3px; }
+}
+@media (min-width: 600px) {
+  :root { --pad-x: 28px; }
+  .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .answer { min-height: 88px; }
+  .q-card { padding: 2rem 1.8rem; }
+  .modal-actions { grid-template-columns: 1fr 1fr; }
+  .modal-actions .btn-primary { order: 2; }
+}
+@media (min-width: 900px) {
+  .screen { padding-top: 2rem; }
+}
+/* 충분히 높은 화면에서만 하단 고정(작은 폰·큰 글씨에서는 문항이 가려지지 않도록 흐름 배치) */
+@media (min-height: 760px) {
+  .dock { position: sticky; }
+}
+@media (max-height: 759px) {
+  .dock { margin-bottom: 0; padding-bottom: .4rem; background: none; }
+  html:has(.dock) { scroll-padding-bottom: 0; }
+}
+/* 가로 모드·낮은 화면 */
+@media (max-height: 520px) {
+  .topbar { position: static; }
+  .dock { position: static; margin: 1rem 0 0; padding: 0; background: none; }
+  .welcome-motion { width: 120px; }
+  .status-motion { width: 140px; }
+  .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .dots i { animation: none; opacity: .8; transform: none; }
+}
+.welcome-motion { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar" id="topbar">
+    <div class="topbar-in">
+      <div class="brand" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 9-9"/></svg>
+        <span>자가진단 체크리스트</span>
+      </div>
+      <div class="font-ctl" role="group" aria-label="글씨 크기">
+        <button type="button" class="font-btn" data-font-set="normal" data-testid="font-normal" aria-pressed="true"><span class="g g1" aria-hidden="true">가</span><span class="font-lbl">보통</span></button>
+        <button type="button" class="font-btn" data-font-set="large" data-testid="font-large" aria-pressed="false"><span class="g g2" aria-hidden="true">가</span><span class="font-lbl">크게</span></button>
+        <button type="button" class="font-btn" data-font-set="xlarge" data-testid="font-xlarge" aria-pressed="false"><span class="g g3" aria-hidden="true">가</span><span class="font-lbl">아주 크게</span></button>
+      </div>
+      <button type="button" class="home-btn" data-action="home" data-testid="home" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+        <span>처음으로</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="screen" id="screen" tabindex="-1">
+    <noscript><p class="noscript">이 화면을 사용하려면 자바스크립트가 필요합니다. 데스크에 말씀해 주세요.</p></noscript>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-msg">
+    <div class="modal-ico" id="modal-ico" aria-hidden="true"></div>
+    <h2 class="modal-title" id="modal-title"></h2>
+    <p class="modal-msg" id="modal-msg"></p>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<div class="sr-only" id="announcer" aria-live="polite"></div>
+
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js"></script>
+<script>
+/* 저장 API 설정 (SPEC-v2 §1). 빌드 시 config.local.json 값으로 덮어쓰인다.
+ * 관리자 설정 화면에서 저장한 값(localStorage "ckl.api")이 있으면 그것이 우선한다. */
+window.APP_CONFIG = { apiUrl: "", apiKey: "" };
+
+</script>
+<script>
+/*
+ * 체크리스트 원문 데이터 (원장님 수정본 기준, 문구 임의 변경 금지)
+ * - 단일 출처(single source of truth). 앱/빌드/검증 모두 이 파일을 사용한다.
+ * - 판정 규칙: 0개 = 해당 없음, 1~3개 = level 1, 4~6개 = level 2, 7개 이상 = level 3
+ */
+(function (root) {
+  var LEVEL_LABELS = ["해당 없음", "1 ~ 3개 해당", "4 ~ 6개 해당", "7개 이상 해당"];
+
+  var CHECKLISTS = [
+    {
+      id: "inflammation", title: "만성염증 체크리스트", short: "만성염증",
+      desc: "몸의 대사 상태", head: "내 몸의 대사 상태 체크해보기",
+      groups: [{ name: null, items: [
+        "아침에 일어나면 얼굴이나 손발이 퉁퉁 붓고, 오후가 되어도 잘 빠지지 않는다.",
+        "식사량을 줄이고 운동을 해도 살이 전혀 빠지지 않거나 오히려 체중이 는다.",
+        "몸이 무겁고 기름진 음식이나 단 음식을 먹으면 속이 심하게 더부룩하다.",
+        "입안이 자주 헐거나(구내염), 질염, 방광염 같은 염증성 질환이 자주 재발한다.",
+        "피부가 갑자기 건조해지거나, 이유 없는 가려움증, 트러블이 자주 생긴다.",
+        "특별한 이유 없이 몸 여기저기(관절, 근육 등)가 돌아가면서 욱신거리고 아프다.",
+        "추위를 남들보다 유독 심하게 타거나, 반대로 혼자서만 땀을 비 오듯 흘린다.",
+        "머리카락이 눈에 띄게 많이 빠지고 손톱이 쉽게 갈라지거나 부러진다.",
+        "식후에 견디기 힘들 정도로 극심한 피로감이나 졸음(식곤증)이 몰려온다.",
+        "상처가 한번 나면 잘 아물지 않고 흉터가 오래간다."
+      ]}],
+      results: [
+        "염증이 나타나기 쉬운 상태입니다. 수분 섭취와 식습관 교정이 필요합니다.",
+        "몸속에 만성 염증 물질이 쌓이고 있습니다. 면역을 높이는 치료가 도움이 됩니다.",
+        "염증이 상당한 상태로 추정됩니다. 오늘 진료 시 원장님께 꼭 말씀해주세요!"
+      ]
+    },
+    {
+      id: "sleep", title: "수면 체크리스트", short: "수면",
+      desc: "잠들기 · 수면 유지 · 낮 컨디션", head: "수면 상태 스스로 체크해보기",
+      groups: [
+        { name: "잠들기 힘든 단계", items: [
+          "누운지 30분이 지나도 잠이 오지 않아 스마트폰을 보거나 뒤척인다.",
+          "분명히 몸은 피곤한데, 막상 불을 끄고 누우면 정신이 맑아 지거나 생각이 많아 진다.",
+          "내일 할 일이나 걱정거리가 꼬리를 물어 잠자리 자체가 스트레스로 느껴진다."
+        ]},
+        { name: "잠을 유지하기 힘든 단계", items: [
+          "밤 사이에 화장실을 가거나 작은 소리, 빛 때문에 2회 이상 자주 깬다.",
+          "중간에 한 번 깨고 나면 다시 잠들기가 너무 어렵거나 밤을 꼬박 새운다.",
+          "알람 소리가 나기도 전(새벽 2~4시 등)에 너무 일찍 눈이 떠지고 다시 잠이 안 온다.",
+          "밤새 얕은 잠을 자며 꿈을 너무 많이 꿔서, 마치 깨어있는 상태로 밤을 보낸 것 같다."
+        ]},
+        { name: "낮 동안 몸이 보내는 신호", items: [
+          "7~8시간 충분히 잤다고 생각하는데도 아침에 인상을 쓰며 힘들게 일어난다.",
+          "낮 동안 원인 모를 두통, 어지러움, 또는 목과 어깨의 극심한 뻐근함이 있다.",
+          "가만히 앉아 있거나 운전을 할 때, 대화를 할 때 나도 모르게 깜빡 졸아서 깜짝 놀란다."
+        ]}
+      ],
+      results: [
+        "초기 단계입니다. 가벼운 생활 습관 교정이나 명상 등의 관리가 도움이 됩니다.",
+        "만성 불면증으로 진행 중입니다. 적극적인 수면 개선과 의학적 상담이 필요합니다.",
+        "치료가 시급한 수면 장애 상태입니다. 오늘 진료 시 원장님께 꼭 말씀해주세요!"
+      ]
+    },
+    {
+      id: "autonomic", title: "자율신경 체크리스트", short: "자율신경",
+      desc: "자율신경실조증", head: "자율신경실조증 체크해보기",
+      groups: [
+        { name: "소화기 및 신체화 증상", items: [
+          "내시경을 해도 정상이라는데, 항상 속이 더부룩하고 가스가 차며 자주 체한다.",
+          "스트레스를 받으면 갑자기 배가 아프거나 변비, 설사가 번갈아 나타난다.",
+          "특별한 이유 없이 가끔 가슴이 답답하고 숨이 차거나, 심장이 쿵쾅거린다."
+        ]},
+        { name: "신경계 및 통증 증상", items: [
+          "뒷목과 어깨가 돌덩이처럼 늘 뭉쳐있고, 쉴 때도 긴장이 풀리지 않는다.",
+          "편두통이나 긴장성 두통이 자주 오고, 눈 주변이 뻑뻑하고 무겁다.",
+          "손발이 얼음장처럼 차갑거나, 반대로 밤에 식은땀이 나고 얼굴로 열이 훅 달아 오른다."
+        ]},
+        { name: "에너지 및 인지 기능 저하", items: [
+          "작은 일에도 쉽게 욱하거나, 예전과 달리 짜증과 감정 기복이 부쩍 심해졌다.",
+          "집중력이 크게 떨어져 방금 뭘 하려 했는지 깜빡하고, 쉬운 단어가 기억나지 않는다.",
+          "주말에 온종일 쉬어도 배터리가 0%인 것처럼 손가락 하나 까딱하기 싫다.",
+          "면역력이 떨어진 게 느껴진다(구내염, 혓바늘, 피부 트러블이 잦고 감기를 달고 삶)."
+        ]}
+      ],
+      results: [
+        "스트레스가 몸으로 나타나기 시작한 단계입니다. 휴식과 영양보충이 필요합니다.",
+        "자율신경 균형이 무너지고 있습니다. 의학적인 도움을 받아 증상을 조절해야 합니다.",
+        "심각한 자율신경실조 상태입니다. 오늘 진료 시 원장님께 꼭 말씀해주세요!"
+      ]
+    },
+    {
+      id: "gut", title: "장(腸),면역 체크리스트", short: "장(腸) · 면역",
+      desc: "장 건강과 면역 상태", head: "내 장과 면역 상태 체크해보기",
+      groups: [{ name: null, items: [
+        "아랫배가 항상 묵직하고 가스가 차서 더부룩하며, 방귀 냄새가 독한 편이다.",
+        "대변을 보고 나서도 시원하지 않고 늘 잔변감이 남아 있다.",
+        "변비나 설사를 번갈아 가며 자주 하거나, 대변이 묽고 퍼지는 편이다.",
+        "조금만 자극적인 음식(매운맛, 밀가루, 우유 등)을 먹으면 바로 신호가 온다.",
+        "이유 없이 피부에 가려움증, 두드러기, 습진, 아토피 같은 증상이 자주 생긴다.",
+        "눈 주변이나 얼굴에 다크써클이 짙고, 늘 안색이 어둡고 칙칙해 보인다.",
+        "감기에 한 번 걸리면 한 달 이상 가고, 유독 잔병치레가 잦다.",
+        "특정 음식(밀가루, 유제품 등)을 먹으면 몸이 무겁고 머리가 띵해진다.",
+        "특별한 원인 없이 전신 관절이나 근육이 번갈아 가며 시큰거리고 아프다.",
+        "평소에 항생제나 소염진통제를 자주, 또는 오래 복용한 적이 있다."
+      ]}],
+      results: [
+        "장내 유익균 균형이 깨지기 시작한 상태입니다. 식습관 개선이 필요합니다.",
+        "장벽이 약해져 면역력이 떨어지는 상태입니다. 적극적인 장 관리가 필요합니다.",
+        "장내 독소가 전신으로 퍼지는 수치가 높습니다. 오늘 진료 시 원장님께 꼭 말씀해 주세요!"
+      ]
+    },
+    {
+      id: "pain", title: "통증 체크리스트", short: "통증",
+      desc: "목 · 어깨 · 허리 · 관절 통증", head: "통증 상태 스스로 체크해보기",
+      groups: [{ name: null, items: [
+        "아침에 일어날 때 목, 어깨, 허리가 뻣뻣하고 움직이기 힘들다.",
+        "마사지를 받거나 파스를 붙여도 통증이 이틀 이상 안 가라앉고 늘 무겁다.",
+        "두통이 있을 때 목덜미나 어깨 뭉침이 항상 동반된다.",
+        "의자에 조금만 앉아 있어도 허리가 끊어질 듯 아프거나 엉치가 저린다.",
+        "손가락 마디나 손목이 시큰거리고, 가끔 손끝이 저릿한 느낌이 든다.",
+        "등이 굽어 있거나 거울을 보면 양쪽 어깨 높이가 눈에 띄게 다르다.",
+        "비가 오거나 날씨가 흐리면 관절이나 수술했던 부위가 쑤시고 아프다.",
+        "걸을 때 골반이 틀어진 느낌이 들거나 한쪽 신발 굽만 유독 많이 닳는다.",
+        "통증 때문에 밤에 뒤척이거나 잠에서 깬 적이 있다.",
+        "통증이 생긴 지 벌써 3개월 이상 지나 이제는 통증이 일상이 되었다."
+      ]}],
+      results: [
+        "초기 단계입니다. 자세교정과 스트레칭, 초기 물리치료로 쉽게 호전됩니다.",
+        "통증이 만성화되고 있습니다. 방치하면 디스크나 만성 신경통으로 진행됩니다.",
+        "즉각적인 치료가 필요합니다. 오늘 진료 시 원장님께 아픈 부위를 꼭 말씀해주세요!"
+      ]
+    },
+    {
+      id: "menopause", title: "갱년기 체크리스트", short: "갱년기",
+      desc: "몸과 마음의 변화", head: "내 몸과 마음의 변화 체크해보기",
+      groups: [
+        { name: "얼굴과 몸의 갑작스러운 변화", items: [
+          "얼굴과 목 주변이 이유 없이 훅 달아오르고, 붉어짐 현상이 자주 생긴다.",
+          "가만히 있어도 땀이 비 오듯 쏟아지거나, 특히 밤에 식은땀 때문에 잠을 깬다.",
+          "예전보다 가슴이 쿵쾅거리고 답답하며, 가끔 숨이 차는 느낌이 든다.",
+          "뼈마디가 쑤시고 무릎이나 손가락 관절, 근육이 이유없이 여기저기 아프다."
+        ]},
+        { name: "잠과 에너지의 변화", items: [
+          "피곤해서 누워도 쉽게 잠들지 못하고, 밤새 자다 깨다를 반복해 늘 피곤하다.",
+          "활동량이 그대로인데도 뱃살이 급격히 늘고 체중이 잘 안 빠진다.",
+          "눈에 띄게 피로를 자주 느끼며, 오후만 되면 손가락 하나 까딱하기 싫을 만큼 무기력하다."
+        ]},
+        { name: "마음과 기억력의 변화", items: [
+          "감정 기복이 심해져 별것도 아닌 일에 서글퍼지거나, 왈칵 짜증(화)이 난다.",
+          "의욕이 전혀 없고 우울감이 밀려오며, 사람들을 만나는 것 조차 귀찮아진다.",
+          "집중력이 크게 떨어지고, 방금 전 하려던 일이나 단어가 자꾸 깜빡깜빡한다."
+        ]}
+      ],
+      results: [
+        "갱년기 증상이 시작되는 단계입니다. 초기 관리가 이후 노년의 건강을 좌우 합니다.",
+        "만성 갱년기 증상으로 진행 중입니다. 삶의 질을 위해 적극적인 관리가 필요합니다.",
+        "일상생활에 지장을 주는 심한 갱년기 상태입니다. 오늘 진료 시 원장님께 꼭 말씀해주세요!"
+      ]
+    }
+  ];
+
+  function levelOf(count) {
+    return count === 0 ? 0 : count <= 3 ? 1 : count <= 6 ? 2 : 3;
+  }
+
+  var api = { CHECKLISTS: CHECKLISTS, LEVEL_LABELS: LEVEL_LABELS, levelOf: levelOf };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.ChecklistData = api;
+})(this);
+
+</script>
+<script>
+/* 한약 상담 문진표 (v23, 2020-10-06) — SPEC-v2 §4
+ * 원천: docs/source/munjin-v23.pdf (1~3쪽). 3쪽 「현재 감정 상태」(사진 9개)와 성명/날짜 칸은 제외.
+ * 원문 문장은 각 문항의 `source`에 그대로 보존한다. 화면 문구는 `label`(+ `options`).
+ * PDF 위치 ↔ 문항 id 대조표: docs/INTAKE-MAP.md
+ *
+ * 문항 공통 필드: id(<영역>.<slug>, 고유·안정), type, label, source, [options], [unsure], [hint], [note],
+ *   [followUp {id,label}], [unit,min,max,step], [parts], [multiline], [group], [dependsOn], [showIf {field,eq}]
+ *   note: 원문 PDF에 있는 환자용 안내문만(화면 표시). noteSource: 전사·편집자 메모(화면에 표시하지 않음).
+ *   dependsOn: 원문에서 화살표(→)로 이어지는 하위 질문 — 그 문항이 선택됐을 때 보여 주면 자연스럽다(UI 선택).
+ *
+ * 자가 점검: node src/data/intake.js --check
+ */
+(function (root, factory) {
+  var data = factory();
+  if (typeof module === "object" && module.exports) module.exports = data;
+  else root.IntakeData = data;
+  if (typeof require === "function" && typeof module === "object" && require.main === module) {
+    if (process.argv.indexOf("--check") >= 0) process.exit(data.selfCheck(console.log) ? 0 : 1);
+  }
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  // ---- 작은 생성 도우미 (출력은 평범한 객체) ----
+  function check(id, label, source, extra) { return assign({ id: id, type: "check", label: label, source: source || label, unsure: true }, extra); }
+  function single(id, label, options, source, extra) { return assign({ id: id, type: "single", label: label, options: options, source: source, unsure: true }, extra); }
+  function multi(id, label, options, source, extra) { return assign({ id: id, type: "multi", label: label, options: options, source: source, unsure: true }, extra); }
+  function num(id, label, unit, min, max, step, source, extra) { return assign({ id: id, type: "number", label: label, unit: unit, min: min, max: max, step: step, source: source }, extra); }
+  function text(id, label, source, extra) { return assign({ id: id, type: "text", label: label, source: source }, extra); }
+  function compound(id, label, parts, source, extra) { return assign({ id: id, type: "compound", label: label, parts: parts, source: source }, extra); }
+  function assign(o, extra) { if (extra) for (var k in extra) o[k] = extra[k]; return o; }
+  var WHEN = { id: "when", label: "언제?" };
+  var WOMEN = { field: "patient.sex", eq: "여성" }; // 문항 단위 조건부 표시(영역 showIf와 같은 모양)
+
+  var sections = [
+    /* ================= 1쪽 상단: 서술 ================= */
+    { id: "chief", title: "치료받고 싶은 증상 · 복용 약 · 병력", page: 1, showIf: null, items: [
+      compound("chief.symptoms", "가장 치료받고 싶은 증상과 앓은 기간을 대략 적어주세요.", [
+        { id: "s1", type: "text", label: "①" },
+        { id: "s2", type: "text", label: "②" },
+        { id: "s3", type: "text", label: "③" }
+      ], "◎ 가장 치료받고 싶은 증상과 앓은 기간을 대략 적어주세요. (예; 두통, 3년 / 산후풍, 1년 6개월) ① ② ③",
+        { hint: "예) 두통, 3년 / 산후풍, 1년 6개월" }),
+      text("chief.meds", "현재 복용 중인 양약이나 건강식품", "◎ 현재 복용 중인 양약이나 건강식품 :",
+        { multiline: true, hint: "예) 혈압약, 유산균, 오메가3" }),
+      text("chief.history", "과거 혹은 현재 병이나 수술과 시기",
+        "◎ 과거 혹은 현재 병이나 수술과 시기 (예; 자궁내막증 복강경수술, 2013년 / 갑상선 기능저하증, 2010년 진단 / 고혈압 / 당뇨 / 결핵)",
+        { multiline: true, hint: "예) 자궁내막증 복강경수술, 2013년 / 갑상선 기능저하증, 2010년 진단 / 고혈압 / 당뇨 / 결핵" })
+    ]},
+
+    /* ================= 1쪽 표 ================= */
+    { id: "coldheat", title: "추위 · 더위", page: 1, showIf: null, items: [
+      single("coldheat.cold_degree", "추위를 타는 정도", ["약간", "보통", "많이", "어마어마하게"], "· 추위를 (약간, 보통, 많이, 어마어마하게) 탄다."),
+      multi("coldheat.cold_parts", "차가운 곳", ["손", "발", "아랫배"], "· (손, 발, 아랫배)가 차다."),
+      check("coldheat.socks", "겨울에 양말을 신고 잘 때가 많다.", "□겨울에 양말을 신고 잘 때가 많다."),
+      check("coldheat.heating_pad", "날씨가 추우면 전기장판을 켜는 것을 좋아한다.", "□날씨가 추우면 전기장판을 켜는 것을 좋아한다."),
+      check("coldheat.no_fan", "여름에도 선풍기나 에어컨이 싫다.", "□여름에도 선풍기나 에어컨이 싫다."),
+      check("coldheat.icy_spot", "(겨울에는) 몸의 어느 한 부위가 얼음장처럼 차고 시리다.", "□(겨울에는) 몸의 어느 한 부위가 얼음장처럼 차고 시리다."),
+      check("coldheat.discharge", "평소 냉이 많다.", "□평소 냉이 많다.", { showIf: WOMEN }),
+      check("coldheat.discharge_cold", "추우면 냉이 왈칵 쏟아지는 느낌이 든다.", "□추우면 냉이 왈칵 쏟아지는 느낌이 든다.", { showIf: WOMEN }),
+      check("coldheat.postcoital_pain", "성관계 후 하복통이나 골반통이 있다.", "□성관계 후 하복통이나 골반통이 있다.", { showIf: WOMEN }),
+      multi("coldheat.lower_abd", "생리기간이 아닐 때도", ["아랫배가 뭉치거나 아플 때가 있다", "아랫배에 핫팩을 자주 한다"],
+        "· 생리기간이 아닐 때도 (아랫배가 뭉치거나 아플 때가 있다, 아랫배에 핫팩을 자주 한다)", { showIf: WOMEN }),
+      single("coldheat.lean", "추위 더위 크게 타지 않는 분이라면 → 그래도 굳이 말하자면 좀 더 타는 쪽은?", ["추위", "더위"],
+        "추위 더위 크게 타지 않는 분이라면 → 그래도 굳이 말하자면 (추위, 더위)를 좀 더 탄다."),
+      single("coldheat.heat_degree", "더위를 타는 정도", ["약간", "보통", "많이", "어마어마하게"], "· 더위를 (약간, 보통, 많이, 어마어마하게) 탄다."),
+      check("coldheat.warm_hands", "손발이 따뜻한 편이다.", "□손발이 따뜻한 편이다."),
+      check("coldheat.hot_hands", "(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다.", "□(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다."),
+      check("coldheat.cool_sleep", "따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다.", "□따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다."),
+      check("coldheat.cold_shower", "봄가을에도 찬물샤워를 하는 것을 좋아한다.", "□봄가을에도 찬물샤워를 하는 것을 좋아한다."),
+      check("coldheat.flush", "얼굴이 쉽게 붉어지거나(안면홍조), 상체로 열이 자주 달아오른다.",
+        "□얼굴이 쉽게 붉어지거나(안면홍조), 상체로 열이 자주 달아오른다.  언제? (   )", { followUp: WHEN })
+    ]},
+
+    { id: "sweat", title: "땀 · 체력", page: 1, showIf: null, items: [
+      single("sweat.amount", "땀이", ["많다", "보통", "적다"], "· 땀이 (많다, 보통, 적다)"),
+      multi("sweat.parts", "땀이 많은 부위를 모두 표시하면?", ["손", "발", "머리", "얼굴", "상체", "하체", "겨드랑이", "사타구니"],
+        "· 땀이 많은 부위를 모두 표시하면? (손, 발 / 머리, 얼굴 / 상체 / 하체 / 겨드랑이, 사타구니)"),
+      single("sweat.after", "운동, 목욕, 사우나로 땀을 빼고 나면 몸이", ["가볍고 개운하다", "나른하고 지친다"],
+        "· 운동, 목욕, 사우나로 땀을 빼고 나면 몸이 (가볍고 개운하다, 나른하고 지친다)"),
+      single("sweat.stamina", "나의 체력은", ["체력이 약하고 쉽게 피곤하다", "평균 정도", "체력이 좋아서 피로를 잘 모른다"],
+        "· 나의 체력은 (체력이 약하고 쉽게 피곤하다, 평균 정도, 체력이 좋아서 피로를 잘 모른다)")
+    ]},
+
+    { id: "water", title: "음수 (마시는 물)", page: 1, showIf: null, items: [
+      num("water.amount", "하루 음수량 (물+음료수+커피) 모두 합쳐서 대략", "리터", 0, 10, 0.5,
+        "· 하루 음수량 (물+음료수+커피) 모두 합쳐서 대략 ____리터"),
+      single("water.temp", "보통 마시는 물", ["찬물이나 얼음물", "상온", "따뜻한 물"], "· 보통 (찬물이나 얼음물, 상온, 따뜻한 물)을 마신다."),
+      check("water.thirst", "내가 생각하기에 비정상적인 갈증이 있다. (예를 들어 ‘왜 나는 이렇게 목이 자주 마르지?’ 이런 느낌)",
+        "□내가 생각하기에 비정상적인 갈증이 있다. (예를 들어 ‘왜 나는 이렇게 목이 자주 마르지?’ 이런 느낌)"),
+      check("water.dry_skin", "(물을 자주 마셔도) 입술이나 피부의 건조 증상이 심하다.", "□(물을 자주 마셔도) 입술이나 피부의 건조 증상이 심하다."),
+      check("water.dry_mouth", "입안이 바짝바짝 마르는 증상이 자주 생긴다.", "□입안이 바짝바짝 마르는 증상이 자주 생긴다.")
+    ]},
+
+    { id: "taste", title: "기호 (음식 · 술 · 담배)", page: 1, showIf: null, items: [
+      check("taste.sweets", "단 것, 군것질을 매우 좋아한다.", "□단 것, 군것질을 매우 좋아한다."),
+      multi("taste.flavors", "유난히 좋아하는 맛", ["매운 것", "짠 것", "신 것", "쓴 것"], "· (매운 것, 짠 것, 신 것, 쓴 것)을 유난히 좋아한다."),
+      compound("taste.alcohol", "술", [
+        { id: "per_week", type: "number", label: "1주일에", unit: "번", min: 0, max: 21, step: 1 },
+        { id: "amount", type: "single", label: "마시는 양", options: ["많이", "조금"] }
+      ], "· 술 1주일에 ____번 (많이, 조금) 마신다."),
+      num("taste.smoking", "담배 하루", "갑", 0, 5, 0.5, "· 담배 하루 ____갑 피운다."),
+      multi("taste.alcohol_intolerance", "술을 조금만 마셔도 몸이 불편해진다", ["얼굴 몸이 붉어진다", "가슴이 두근거린다", "금방 취한다"],
+        "□술을 조금만 마셔도 몸이 불편해진다 (얼굴 몸이 붉어진다, 가슴이 두근거린다, 금방 취한다)"),
+      check("taste.liver_enzyme", "간수치가 높다.", "□간수치가 높다."),
+      check("taste.fatty_liver", "지방간이 있다.", "□지방간이 있다."),
+      multi("taste.hepatitis", "만성 간염이 있다.", ["B형", "C형"], "□만성 (B형, C형) 간염이 있다.")
+    ]},
+
+    { id: "digest", title: "식욕 · 소화", page: 1, showIf: null, items: [
+      num("digest.meals", "하루 식사", "끼", 0, 6, 1, "· 하루 ____끼"),
+      single("digest.appetite", "평소 식욕이", ["없다", "보통", "좋다"], "· 평소 식욕이 (없다, 보통, 좋다)"),
+      single("digest.amount", "먹는 양이", ["적다", "보통", "많다"], "· 먹는 양이 (적다, 보통, 많다)"),
+      single("digest.function", "평소 위(胃; 윗배) 소화기능이", ["나쁜 편", "보통", "좋은 편"], "· 평소 위(胃; 윗배) 소화기능이 (나쁜 편, 보통, 좋은 편)"),
+      single("digest.indigestion", "체하는 정도", ["자주 체한다.", "더부룩한 경우는 종종 있지만 체하지는 않는다.", "더부룩한 경우도 거의 없고 체하지도 않는다."],
+        "□자주 체한다.   □더부룩한 경우는 종종 있지만 체하지는 않는다.   □더부룩한 경우도 거의 없고 체하지도 않는다."),
+      check("digest.globus", "특이하게 음식이 목이나 가슴(식도)에 걸려서 내려가지 않는 느낌이 자주 생긴다.", "□특이하게 음식이 목이나 가슴(식도)에 걸려서 내려가지 않는 느낌이 자주 생긴다."),
+      check("digest.belching", "트림을 유난히 자주 한다.", "□트림을 유난히 자주 한다."),
+      check("digest.heartburn", "속쓰림이 자주 있다.", "□속쓰림이 자주 있다."),
+      check("digest.reflux", "신물이나 음식물이 자주 역류한다.", "□신물이나 음식물이 자주 역류한다."),
+      check("digest.smell", "냄새에 민감하고 음식비위가 약하다.", "□냄새에 민감하고 음식비위가 약하다."),
+      check("digest.nausea", "울렁거리거나 메슥거리는 느낌이 자주 생긴다.", "□울렁거리거나 메슥거리는 느낌이 자주 생긴다.  언제? (   )", { followUp: WHEN })
+    ]},
+
+    { id: "stool", title: "대변", page: 1, showIf: null, items: [
+      compound("stool.frequency", "대변횟수", [
+        { id: "days", type: "number", label: "", unit: "일", min: 1, max: 30, step: 1 },
+        { id: "times", type: "number", label: "", unit: "회", min: 0, max: 30, step: 1 }
+      ], "· 대변횟수 ____일 ____회", { hint: "예) 1일 1회, 3일 1회" }),
+      single("stool.form", "대변이 대체로", ["딱딱", "보통", "무른"], "· 대체로 (딱딱, 보통, 무른) 경향"),
+      check("stool.laxative", "현재 변비약이나 개선식품을 복용 중이다.", "□현재 변비약이나 개선식품을 복용 중이다."),
+      single("stool.attitude", "대변을 못 보는 날에는?", [
+        "하루라도 혹은 아침에 대변을 못 보면, 매우 불편하고 몸 상태가 나빠져서 대변을 보려고 의식적으로 노력한다.",
+        "아니다. 대변에 별 신경 쓰지 않는다. 그냥 신호가 오면 본다."
+      ], "□하루라도 혹은 아침에 대변을 못 보면, 매우 불편하고 몸 상태가 나빠져서 대변을 보려고 의식적으로 노력한다. / □아니다. 대변에 별 신경 쓰지 않는다. 그냥 신호가 오면 본다."),
+      check("stool.incomplete", "대변 후 덜 본 듯 시원치 않은 잔변감이 자주 있다.", "□대변 후 덜 본 듯 시원치 않은 잔변감이 자주 있다."),
+      check("stool.gas", "평소 배에 가스가 많이 찬다.", "□평소 배에 가스가 많이 찬다."),
+      check("stool.flatulence", "방귀가 많다.", "□방귀가 많다."),
+      check("stool.diarrhea", "평소 설사를 자주 한다.", "□평소 설사를 자주 한다. 어떤 음식이나 상황에서? (   )",
+        { followUp: { id: "trigger", label: "어떤 음식이나 상황에서?" } }),
+      single("stool.diarrhea_impact", "→ 설사를 하면", ["설사가 여러 번 심해서 기운이 빠지고 생활이 불편하다.", "그냥 한두 번 하는 정도라서 별 신경 안 쓴다."],
+        "→ □설사가 여러 번 심해서 기운이 빠지고 생활이 불편하다.  □그냥 한두 번 하는 정도라서 별 신경 안 쓴다.", { dependsOn: "stool.diarrhea" })
+    ]},
+
+    { id: "urine", title: "소변 · 부종", page: 1, showIf: null,
+      note: "참고로 깨어있는 낮 시간의 평균적인 소변횟수는 오전에 1-2번, 오후에 1-2번, 저녁에 1-2번으로 총 4-6회입니다.",
+      noteSource: "원문: ☞ 참고로 깨어있는 낮 시간의 평균적인 소변횟수는 오전에 1-2번, 오후에 1-2번, 저녁에 1-2번으로 총 4-6회입니다.",
+      items: [
+      compound("urine.frequency", "소변횟수", [
+        { id: "day", type: "number", label: "깨어있는 낮에 총", unit: "회", min: 0, max: 30, step: 1 },
+        { id: "night", type: "number", label: "밤에 자다가 일어나서", unit: "회", min: 0, max: 30, step: 1 }
+      ], "· 소변횟수는 깨어있는 낮에 총 ____회, 밤에 자다가 일어나서 ____회.",
+        { noteSource: "참고 안내(☞ 평균 4-6회)는 영역 note로 표시 — 문항에 중복으로 넣지 않음." }),
+      check("urine.residual", "소변 후 덜 본 듯 잔뇨감이 자주 있고 찝찝하다.", "□소변 후 덜 본 듯 잔뇨감이 자주 있고 찝찝하다."),
+      check("urine.hesitancy", "소변이 잘 안 나와서 힘을 줘야 나온다.", "□소변이 잘 안 나와서 힘을 줘야 나온다."),
+      check("urine.urgency", "소변이 마려우면 참을 수가 없다.", "□소변이 마려우면 참을 수가 없다."),
+      check("urine.incontinence", "요실금이 있다.", "□요실금이 있다."),
+      check("urine.cystitis", "방광염이 자주 생긴다.", "□방광염이 자주 생긴다."),
+      multi("urine.edema_parts", "평소 잘 붓는다 — 붓는 곳", ["얼굴", "손", "발", "종아리", "전신"], "□평소 잘 붓는다. (얼굴, 손, 발, 종아리, 전신 / 오전, 오후)"),
+      multi("urine.edema_time", "평소 잘 붓는다 — 붓는 때", ["오전", "오후"], "□평소 잘 붓는다. (얼굴, 손, 발, 종아리, 전신 / 오전, 오후)"),
+      check("urine.edema_exercise", "운동을 하고 나면 오히려 손이나 몸이 붓는 경향이 있다.", "□운동을 하고 나면 오히려 손이나 몸이 붓는 경향이 있다.")
+    ]},
+
+    /* ================= 2쪽 표 ================= */
+    { id: "chest", title: "심흉 (가슴)", page: 2, showIf: null, items: [
+      check("chest.palp_easy", "가슴이 두근거릴 상황이 아닌데도, 걸핏하면 가슴이 두근거린다.", "□가슴이 두근거릴 상황이 아닌데도, 걸핏하면 가슴이 두근거린다."),
+      check("chest.palp_severe", "가슴이 두근거릴 수 있는 상황이기는 하지만, 두근거림의 정도가 남들보다 매우 심하다.", "□가슴이 두근거릴 수 있는 상황이기는 하지만, 두근거림의 정도가 남들보다 매우 심하다."),
+      check("chest.tightness", "마음이 답답한 것 말고, 실제로 가슴이 막힌 것 같고 숨이 잘 안 쉬어지는 답답한 증상이 있다.", "□마음이 답답한 것 말고, 실제로 가슴이 막힌 것 같고 숨이 잘 안 쉬어지는 답답한 증상이 있다."),
+      check("chest.pain", "가슴이 뻐근하거나 통증을 느끼는 경우가 종종 있다.", "□가슴이 뻐근하거나 통증을 느끼는 경우가 종종 있다."),
+      check("chest.tight_clothes", "목을 조이는 옷이나 몸에 붙는 옷은 답답해서 못 입는다.", "□목을 조이는 옷이나 몸에 붙는 옷은 답답해서 못 입는다.")
+    ]},
+
+    { id: "sleep", title: "수면", page: 2, showIf: null, items: [
+      compound("sleep.hours", "수면시간", [
+        { id: "from", type: "time", label: "잠드는 시각" },
+        { id: "to", type: "time", label: "일어나는 시각" }
+      ], "· 수면시간은 ____시 ~ ____시까지"),
+      check("sleep.pills", "(예전 혹은 현재) 수면제나 안정제를 복용한 적이 있다.", "□(예전 혹은 현재) 수면제나 안정제를 복용한 적이 있다."),
+      num("sleep.latency", "눕고 나서 잠이 들 때까지 보통", "분", 0, 300, 5, "· 눕고 나서 잠이 들 때까지 보통 ____분 정도 걸린다."),
+      single("sleep.concern", "평소 수면에 대해", ["평소 수면 문제로 크게 고민하지 않는다.", "걸핏하면 수면상태가 좋지 않아서 스트레스를 받는다."],
+        "□평소 수면 문제로 크게 고민하지 않는다.   □걸핏하면 수면상태가 좋지 않아서 스트레스를 받는다."),
+      check("sleep.wake_often", "자다가 여러 번 깬다.", "□자다가 여러 번 깬다."),
+      check("sleep.cant_resleep", "중간에 깨면 쉽게 다시 잠들지 못 한다.", "□중간에 깨면 쉽게 다시 잠들지 못 한다."),
+      check("sleep.yawn", "낮 시간에 하품을 유난히 많이 한다.", "□낮 시간에 하품을 유난히 많이 한다."),
+      check("sleep.early_wake", "피곤해서 더 자고 싶어도 아침 일정한 시간에 깨서 잠이 안 온다. 원래 늦잠을 못 자는 스타일이다.",
+        "□피곤해서 더 자고 싶어도 아침 일정한 시간에 깨서 잠이 안 온다. 원래 늦잠을 못 자는 스타일이다."),
+      num("sleep.coffee", "하루에 커피를", "잔", 0, 20, 1, "· 하루에 커피를 ____잔 마신다."),
+      single("sleep.coffee_effect", "→ 커피를 마시면 (수면에)", ["수면과 상관없다", "오후에 마시면 약간 지장이 있는 정도", "수면에 많은 지장을 준다."],
+        "→ 커피를 마시면 (수면과 상관없다, 오후에 마시면 약간 지장이 있는 정도, 수면에 많은 지장을 준다. / 가슴이 두근거리거나 손이 떨린다)"),
+      check("sleep.coffee_palp", "→ 커피를 마시면 가슴이 두근거리거나 손이 떨린다.",
+        "→ 커피를 마시면 (수면과 상관없다, 오후에 마시면 약간 지장이 있는 정도, 수면에 많은 지장을 준다. / 가슴이 두근거리거나 손이 떨린다)"),
+      single("sleep.worry", "걱정거리가 있거나, 내일 중요한 일이 있거나, 잠자리가 바뀌는 경우에", ["30분~1시간 정도 생각하다가 어쨌든 자기는 잔다.", "아니다. 2-3시간 이상 뒤척이거나, 거의 꼴딱 샌다."],
+        "☞ 걱정거리가 있거나, 내일 중요한 일이 있거나, 잠자리가 바뀌는 경우에 □30분~1시간 정도 생각하다가 어쨌든 자기는 잔다.   □아니다. 2-3시간 이상 뒤척이거나, 거의 꼴딱 샌다.")
+    ]},
+
+    { id: "women", title: "부녀 (여성)", page: 2, showIf: { field: "patient.sex", eq: "여성" }, items: [
+      compound("women.cycle", "생리주기", [
+        { id: "days", type: "number", label: "", unit: "일", min: 10, max: 120, step: 1 },
+        { id: "regularity", type: "single", label: "", options: ["규칙적", "불규칙적"] }
+      ], "· 생리주기 ____일 (규칙적, 불규칙적)"),
+      single("women.cramps", "생리통이", ["약함", "보통", "심함"], "· 생리통이 (약함, 보통, 심함)"),
+      single("women.flow_amount", "생리혈의 양이", ["적다", "보통", "많다"], "· 생리혈이 (적다, 보통, 많다 / 검다, 덩어리)"),
+      multi("women.flow_quality", "생리혈이", ["검다", "덩어리"], "· 생리혈이 (적다, 보통, 많다 / 검다, 덩어리)"),
+      multi("women.pms_body", "생리 전후 ① 몸", ["으실으실 춥다", "몸이 쑤시고 아프다", "미열", "두통"], "· 생리 전후 (으실으실 춥다, 몸이 쑤시고 아프다, 미열, 두통)", { group: "pms" }),
+      multi("women.pms_constipation", "생리 전후 ② 변비 · 가스", ["변비가 심해진다", "배에 가스"], "· 생리 전후 … (변비가 심해진다, 배에 가스)", { group: "pms" }),
+      multi("women.pms_diarrhea", "생리 전후 ③ 설사", ["설사", "무른 변"], "· 생리 전후 … (설사, 무른 변)", { group: "pms" }),
+      multi("women.pms_digest", "생리 전후 ④ 속 · 소화", ["속이 메슥거림", "구토", "식욕부진", "소화불량"], "· 생리 전후 … (속이 메슥거림, 구토, 식욕부진, 소화불량)", { group: "pms" }),
+      multi("women.pms_appetite", "생리 전후 ⑤ 식욕", ["식욕항진", "육류나 단 것이 몹시 당김"], "· 생리 전후 … (식욕항진, 육류나 단 것이 몹시 당김)", { group: "pms" }),
+      multi("women.pms_urine", "생리 전후 ⑥ 소변 · 부기", ["소변이 불편해진다", "붓는다"], "· 생리 전후 … (소변이 불편해진다, 붓는다)", { group: "pms" }),
+      multi("women.pms_dry", "생리 전후 ⑦ 코 · 입", ["코점막이 마르고", "입안이 텁텁하거나 쓴맛이 난다"], "· 생리 전후 … (코점막이 마르고, 입안이 텁텁하거나 쓴맛이 난다)", { group: "pms" }),
+      check("women.pms_fatigue", "생리 전후 ⑧ 매우 피로하고 지친다.", "· 생리 전후 … (매우 피로하고 지친다)", { group: "pms" }),
+      multi("women.pms_nerves", "생리 전후 ⑨ 신경 · 잠", ["신경이 매우 예민해진다", "잠을 못 잔다"], "· 생리 전후 … (신경이 매우 예민해진다, 잠을 못 잔다)", { group: "pms" }),
+      multi("women.pms_cold_abd", "생리 전후 ⑩ 아랫배", ["아랫배가 확실히 차가워진다", "아랫배에 핫팩을 하면 편안해서 자주 하게 된다"],
+        "· 생리 전후 … (아랫배가 확실히 차가워진다, 아랫배에 핫팩을 하면 편안해서 자주 하게 된다)", { group: "pms" }),
+      multi("women.pms_breast", "생리 전후 ⑪ 유방 · 겨드랑이", ["유방통", "겨드랑이 통증"], "· 생리 전후 … (유방통, 겨드랑이 통증)", { group: "pms" }),
+      compound("women.last_period", "마지막 생리 시작일", [
+        { id: "month", type: "number", label: "", unit: "월", min: 1, max: 12, step: 1 },
+        { id: "day", type: "number", label: "", unit: "일", min: 1, max: 31, step: 1 }
+      ], "· 마지막 생리 시작일 ____월 ____일"),
+      compound("women.pregnancy", "유산 · 출산", [
+        { id: "miscarriage", type: "number", label: "유산", unit: "회", min: 0, max: 20, step: 1 },
+        { id: "birth", type: "number", label: "출산", unit: "회", min: 0, max: 20, step: 1 },
+        { id: "natural", type: "number", label: "자연분만", unit: "회", min: 0, max: 20, step: 1 },
+        { id: "cesarean", type: "number", label: "제왕절개", unit: "회", min: 0, max: 20, step: 1 }
+      ], "유산 ____회 / 출산 ____회, 자연분만 ____회, 제왕절개 ____회")
+    ]},
+
+    { id: "head", title: "두면 · 견항 · 인후 (머리 · 목 · 어깨 · 목구멍)", page: 2, showIf: null, items: [
+      check("head.neck_stiff", "뒷목과 어깨가 자주 뻐근하고 결린다.", "□뒷목과 어깨가 자주 뻐근하고 결린다."),
+      check("head.headache", "머리가 자주 아프다.", "□머리가 자주 아프다."),
+      check("head.dizzy", "자주 어지럽다.", "□자주 어지럽다. 언제? (   )", { followUp: WHEN }),
+      check("head.anemia", "혈액검사에서 빈혈이 있다고 한다.", "□혈액검사에서 빈혈이 있다고 한다."),
+      check("head.lasik", "라식/라섹 수술을 받았다.", "□라식/라섹 수술을 받았다. 몇 년 전? (   )", { followUp: { id: "years_ago", label: "몇 년 전?" } }),
+      check("head.eye_fatigue", "남들보다 안구피로가 쉽게 온다.", "□남들보다 안구피로가 쉽게 온다."),
+      check("head.dry_eye", "눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다.", "□눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다."),
+      check("head.dry_throat", "목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다.", "□목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다."),
+      check("head.tonsil", "피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다.", "□피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다."),
+      check("head.throat_phlegm", "감기가 아닌데도 목에 가래가 걸린 듯 혹은 간질간질한 이물감이 있어서, 흠흠거리거나 잔기침을 자주 한다.",
+        "□감기가 아닌데도 목에 가래가 걸린 듯 혹은 간질간질한 이물감이 있어서, 흠흠거리거나 잔기침을 자주 한다."),
+      multi("head.rhinitis", "비염이 있다 — 증상", ["코막힘", "콧물", "재채기", "가려움"], "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)"),
+      single("head.rhinitis_season", "비염이 있다 — 불편한 때", ["기복이 있지만 사계절 내내 불편", "환절기에만 불편"], "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)")
+    ]},
+
+    { id: "body", title: "전신 (피부 · 근육)", page: 2, showIf: null, items: [
+      check("body.bruise", "걸핏하면 멍이 잘 들고 오래 간다.", "□걸핏하면 멍이 잘 들고 오래 간다."),
+      check("body.metal_allergy", "금이 아닌 귀걸이나 악세사리를 하면 가렵거나 붉어진다.", "□금이 아닌 귀걸이나 악세사리를 하면 가렵거나 붉어진다."),
+      check("body.skin_sensitive", "피부가 예민해서 긁거나, 합성섬유가 닿거나, 파스를 붙이면 쉽게 붉어지고 가렵다.", "□피부가 예민해서 긁거나, 합성섬유가 닿거나, 파스를 붙이면 쉽게 붉어지고 가렵다."),
+      check("body.myalgia", "몸이 피곤하거나 수면 시간이 부족하면, 감기도 아닌데 근육통(몸살)이 잘 생긴다.", "□몸이 피곤하거나 수면 시간이 부족하면, 감기도 아닌데 근육통(몸살)이 잘 생긴다."),
+      multi("body.numb", "자주 저리거나 쥐(경련)가 나는 곳", ["손", "발"], "□(손, 발)이 자주 저리거나 쥐(경련)가 난다."),
+      multi("body.twitch", "근육이 자주 떨리고, 오래 지속되는 곳", ["눈꺼풀", "입 주위", "몸 어딘가"], "□(눈꺼풀, 입 주위, 몸 어딘가)의 근육이 자주 떨리고, 오래 지속된다.")
+    ]},
+
+    { id: "joint", title: "관절", page: 2, showIf: null, items: [
+      multi("joint.pain", "아픈 부위를 모두 표시", ["목", "어깨", "팔", "손목", "손가락", "다리", "무릎", "발목", "발가락", "등", "허리", "엉치", "턱관절"],
+        "아픈 부위를 모두 표시 (목, 어깨, 팔, 손목, 손가락 / 다리, 무릎, 발목, 발가락 / 등, 허리, 엉치 / 턱관절)")
+    ]},
+
+    { id: "flu", title: "감기", page: 2, showIf: null, items: [
+      check("flu.frequent", "감기에 자주 걸린다.", "□감기에 자주 걸린다. → 1년에 대략 ____번", { followUp: { id: "per_year", label: "1년에 대략 몇 번?" } }),
+      multi("flu.type", "주로 심한 감기 증상", ["목감기", "열감기", "몸살감기", "코감기", "기침감기"], "· 주로 (목감기, 열감기, 몸살감기, 코감기, 기침감기) 증상이 심하다."),
+      single("flu.fever", "감기에 걸렸을 때 열은", ["고열", "보통", "미열"], "· 감기에 걸렸을 때 (고열, 보통, 미열)"),
+      single("flu.appetite", "감기에 걸리면 입맛이", ["큰 변화 없다", "뚝 떨어진다", "텁텁하고 쓴맛이 난다"], "· 감기에 걸리면 입맛이 (큰 변화 없다, 뚝 떨어진다, 텁텁하고 쓴맛이 난다)")
+    ]},
+
+    /* ================= 2쪽 하단: 서술 ================= */
+    { id: "pattern", title: "몸 상태 패턴 · 기타", page: 2, showIf: null, items: [
+      text("pattern.worse", "평소 몸 상태가 나빠질 때(잠을 못 자거나, 스트레스를 많이 받거나, 과로 후) 나타나는 패턴은?",
+        "◎ 평소 몸 상태가 나빠질 때(잠을 못 자거나, 스트레스를 많이 받거나, 과로 후) 나타나는 패턴은? (예, 체하고 머리가 아프다. 식은 땀이 나고 몸살기운이 생긴다. 식욕이 떨어지고 메슥거린다.)",
+        { multiline: true, hint: "예) 체하고 머리가 아프다. 식은 땀이 나고 몸살기운이 생긴다. 식욕이 떨어지고 메슥거린다." }),
+      text("pattern.key_factor", "본인의 하루 컨디션을 좌우하는 가장 중요한 요소가 있다면?",
+        "◎ 본인의 하루 컨디션을 좌우하는 가장 중요한 요소가 있다면? (예, 대변만 잘 보면 컨디션이 좋습니다. 잠만 잘 자면 문제없어요.)",
+        { multiline: true, hint: "예) 대변만 잘 보면 컨디션이 좋습니다. 잠만 잘 자면 문제없어요." }),
+      text("pattern.other", "기타 본인의 몸 상태 중에 특이하거나 알아주었으면 하는 증상이 있다면 추가로 적어주세요.",
+        "◎ 기타 본인의 몸 상태 중에 특이하거나 알아주었으면 하는 증상이 있다면 추가로 적어주세요.", { multiline: true })
+    ]},
+
+    /* ================= 3쪽: 본래 성격 (사회 생활 이전) ================= */
+    { id: "temper", title: "본래 성격 (사회 생활 이전)", page: 3, showIf: null,
+      noteSource: "원문 제목 '본래 성격 (사회 생활 이전)' — 별도 안내문 없음. 좌우 대비 표 구조는 각 문항 group(rowN:left|right)에 보존.",
+      items: [
+      check("temper.stress_active", "외출하거나 일을 만들어 움직인다.",
+        "스트레스 받거나 기분이 안 좋으면 □외출하거나 일을 만들어 움직인다.",
+        { unsure: false, group: "row1:left", groupLead: "스트레스 받거나 기분이 안 좋으면" }),
+      check("temper.stress_withdraw", "외출을 피하고 혼자 지낸다.",
+        "스트레스 받거나 기분이 안 좋으면 □외출을 피하고 혼자 지낸다.",
+        { unsure: false, group: "row1:right", groupLead: "스트레스 받거나 기분이 안 좋으면" }),
+      // 2행
+      check("temper.hasty", "급한 편", "□급한 편", { unsure: false, group: "row2:left" }),
+      check("temper.impatient", "참을성이 부족한 편", "□참을성이 부족한 편", { unsure: false, group: "row2:left" }),
+      check("temper.easygoing", "느긋한 편", "□느긋한 편", { unsure: false, group: "row2:right" }),
+      check("temper.patient", "참을성이 많은 편", "□참을성이 많은 편", { unsure: false, group: "row2:right" }),
+      // 3행
+      check("temper.extrovert", "외향적", "□외향적", { unsure: false, group: "row3:left" }),
+      check("temper.active", "활동적", "□활동적", { unsure: false, group: "row3:left" }),
+      check("temper.introvert", "내성적", "□내성적", { unsure: false, group: "row3:right" }),
+      check("temper.static", "정적", "□정적", { unsure: false, group: "row3:right" }),
+      // 4행
+      check("temper.proactive", "적극적", "□적극적", { unsure: false, group: "row4:left" }),
+      check("temper.leading", "주도적", "□주도적", { unsure: false, group: "row4:left" }),
+      check("temper.passive", "소극적", "□소극적", { unsure: false, group: "row4:right" }),
+      check("temper.dependent", "의존적", "□의존적", { unsure: false, group: "row4:right" }),
+      // 5행
+      check("temper.resolute", "강단이 있다", "□강단이 있다", { unsure: false, group: "row5:left" }),
+      check("temper.bold", "과감함", "□과감함", { unsure: false, group: "row5:left" }),
+      check("temper.weak_spirit", "기세가 약한 편", "□기세가 약한 편", { unsure: false, group: "row5:right" }),
+      check("temper.passive2", "소극적", "□ 소극적", { unsure: false, group: "row5:right", noteSource: "원문 5행 오른쪽에도 '소극적'이 한 번 더 있음(4행과 같은 낱말)." }),
+      // 6행 (말 · 감정표현 · 화)
+      check("temper.talkative", "말이 많은 편", "□말이 많은 편", { unsure: false, group: "row6:left" }),
+      check("temper.expressive", "감정표현을 잘 하는 편", "□감정표현을 잘 하는 편", { unsure: false, group: "row6:left" }),
+      check("temper.speaks_up", "불만이 있으면 담아두지 않고 바로바로 말하는 편", "□불만이 있으면 담아두지 않고 바로바로 말하는 편", { unsure: false, group: "row6:left" }),
+      check("temper.angers_easily", "화를 잘 내는 편", "□화를 잘 내는 편", { unsure: false, group: "row6:left" }),
+      check("temper.hot_tempered", "욱하는 성격", "□욱하는 성격", { unsure: false, group: "row6:left" }),
+      check("temper.irritable", "짜증 신경질을 잘 내는 편", "□짜증 신경질을 잘 내는 편", { unsure: false, group: "row6:left" }),
+      check("temper.quiet", "말이 적고 과묵한 편", "□말이 적고 과묵한 편", { unsure: false, group: "row6:right" }),
+      check("temper.reserved", "감정표현을 잘 안하는 편", "□감정표현을 잘 안하는 편", { unsure: false, group: "row6:right" }),
+      check("temper.holds_in", "불만이 있어도 표현하지 않고 참는 편", "□불만이 있어도 표현하지 않고 참는 편", { unsure: false, group: "row6:right" }),
+      check("temper.rarely_angry", "화를 좀처럼 내지 않는 편", "□화를 좀처럼 내지 않는 편", { unsure: false, group: "row6:right" }),
+      // 7행 (감정)
+      check("temper.sensitive", "예민함", "□예민함", { unsure: false, group: "row7:left" }),
+      check("temper.tense", "긴장을 잘함", "□긴장을 잘함", { unsure: false, group: "row7:left" }),
+      check("temper.excitable", "쉽게 흥분되고 마음이 잘 들뜸", "□쉽게 흥분되고 마음이 잘 들뜸", { unsure: false, group: "row7:left" }),
+      check("temper.hurried", "조급하고 여유가 없을 때가 많다.", "□조급하고 여유가 없을 때가 많다.", { unsure: false, group: "row7:left" }),
+      check("temper.anxious", "불안해질 때가 많다.", "□불안해질 때가 많다.", { unsure: false, group: "row7:left" }),
+      check("temper.depressed", "우울함", "□우울함", { unsure: false, group: "row7:right" }),
+      check("temper.sad", "슬픈 감정", "□슬픈 감정", { unsure: false, group: "row7:right" }),
+      check("temper.tearful", "이유없이 눈물이 난다.", "□이유없이 눈물이 난다.", { unsure: false, group: "row7:right" }),
+      check("temper.worthless", "내가 무가치하다는 생각이 들 때가 많다.", "□내가 무가치하다는 생각이 들 때가 많다.", { unsure: false, group: "row7:right" }),
+      check("temper.meaningless", "삶이 재미가 없고 무의미하다.", "□삶이 재미가 없고 무의미하다.", { unsure: false, group: "row7:right" }),
+      check("temper.numb", "희로애락의 감정이 메말라 버린 것 같다.", "□희로애락의 감정이 메말라 버린 것 같다.", { unsure: false, group: "row7:right" }),
+      // 8행
+      check("temper.principled", "시비가 분명한 편", "□시비가 분명한 편", { unsure: false, group: "row8:left" }),
+      check("temper.likes_dislikes", "호불호가 분명한 편, 좋고 싫은 사람이 구분된다.", "□호불호가 분명한 편, 좋고 싫은 사람이 구분된다.", { unsure: false, group: "row8:left" }),
+      check("temper.proud", "자존감이 강하여 무시 당하면 참지 못한다.", "□자존감이 강하여 무시 당하면 참지 못한다.", { unsure: false, group: "row8:left" }),
+      check("temper.competitive", "지기 싫어한다.", "□지기 싫어한다.", { unsure: false, group: "row8:left" }),
+      check("temper.finisher", "해야 할 일은 끝을 보는 편", "□해야 할 일은 끝을 보는 편", { unsure: false, group: "row8:left" }),
+      check("temper.decisive", "맺고 끊는 것이 분명한 편", "□맺고 끊는 것이 분명한 편", { unsure: false, group: "row8:left" }),
+      check("temper.worrier", "걱정을 많이 하는 편", "□걱정을 많이 하는 편", { unsure: false, group: "row8:right" }),
+      check("temper.health_worry", "내 몸의 건강이나 병에 대해 걱정을 많이 하는 편", "□내 몸의 건강이나 병에 대해 격정을 많이 하는 편",
+        { unsure: false, group: "row8:right", typoFix: "격정 → 걱정" }),
+      check("temper.suspicious", "의심이 많은 편", "□의심이 많은 편", { unsure: false, group: "row8:right" }),
+      check("temper.startles", "잘 놀라는 편", "□잘 놀라는 편", { unsure: false, group: "row8:right" }),
+      check("temper.fearful", "남보다 유달리 겁이 많은 편", "□남보다 유달리 겁이 많은 편", { unsure: false, group: "row8:right" }),
+      check("temper.no_horror", "TV 영화 무서운 장면을 절대 못본다.", "□TV 영화 무서운 장면을 절대 못본다.", { unsure: false, group: "row8:right" }),
+      check("temper.phobia", "특정 대상이나 상황이 심하게 무섭다.", "□특정 대상이나 상황이 심하게 무섭다.", { unsure: false, group: "row8:right" }),
+      check("temper.separation", "어릴 때 엄마와 떨어지면 분리불안이 심했다.", "□어릴 때 엄마와 떨어지면 분리불안이 심했다.", { unsure: false, group: "row8:right" })
+    ]}
+  ];
+
+  var form = {
+    id: "herbal",
+    title: "한약 상담 문진표",
+    version: "v23 (2020-10-06)",
+    intro: "문진표가 정확해야 치료가 잘 됩니다! 해당하는 항목에만 표시해 주세요. 헷갈리는 부분은 「헷갈려요 ?」를 눌러 주세요.",
+    introSource: "◎ 문진표가 정확해야 치료가 잘 됩니다!   해당하는 항목에만 √나 ○표시를 해주세요.  헷갈리는 부분은 ? 표시를 해주세요.",
+    sections: sections
+  };
+
+  var TYPES = { check: 1, single: 1, multi: 1, number: 1, time: 1, text: 1, compound: 1 };
+  var PART_TYPES = { text: 1, number: 1, time: 1, single: 1, multi: 1, check: 1 };
+
+  function allItems(f) {
+    var out = [];
+    (f || form).sections.forEach(function (s) { s.items.forEach(function (it) { out.push(it); }); });
+    return out;
+  }
+
+  /** Validate structure; prints a per-section count table. Returns true when OK. */
+  function selfCheck(print) {
+    print = print || function () {};
+    var errors = [], ids = {}, secIds = {}, total = 0;
+    var typeCount = {}, itemShowIf = [];
+    if (!/^[a-z_]+$/.test(form.id)) errors.push("form.id");
+    form.sections.forEach(function (s) {
+      if (secIds[s.id]) errors.push("duplicate section id " + s.id);
+      secIds[s.id] = 1;
+      if (!s.title) errors.push("section title missing " + s.id);
+      if (s.showIf && !(s.showIf.field && "eq" in s.showIf)) errors.push("bad showIf " + s.id);
+      var row = [];
+      s.items.forEach(function (it) {
+        total++;
+        typeCount[it.type] = (typeCount[it.type] || 0) + 1;
+        var where = s.id + "/" + it.id;
+        if (ids[it.id]) errors.push("duplicate id " + it.id);
+        ids[it.id] = 1;
+        if (!/^[a-z_]+\.[a-z0-9_]+$/.test(it.id)) errors.push("bad id format " + it.id);
+        if (it.id.split(".")[0] !== s.id) errors.push("id prefix != section " + where);
+        if (!TYPES[it.type]) errors.push("bad type " + where);
+        if (!it.label || !it.source) errors.push("label/source missing " + where);
+        if (it.type === "single" || it.type === "multi") {
+          if (!Array.isArray(it.options) || it.options.length < 2) errors.push("options " + where);
+          else if (new Set(it.options).size !== it.options.length) errors.push("duplicate option " + where);
+        }
+        if (it.type === "number" && !(it.unit && typeof it.min === "number" && typeof it.max === "number" && it.step > 0 && it.max > it.min)) errors.push("number spec " + where);
+        if (it.type === "compound") {
+          var pid = {};
+          if (!Array.isArray(it.parts) || !it.parts.length) errors.push("parts " + where);
+          else it.parts.forEach(function (p) {
+            if (!p.id || pid[p.id]) errors.push("part id " + where + "/" + p.id);
+            pid[p.id] = 1;
+            if (!PART_TYPES[p.type]) errors.push("part type " + where + "/" + p.id);
+            if ((p.type === "single" || p.type === "multi") && !(p.options && p.options.length >= 2)) errors.push("part options " + where);
+            if (p.type === "number" && !(p.unit && p.max > p.min && p.step > 0)) errors.push("part number " + where + "/" + p.id);
+          });
+        }
+        if (it.followUp && !(it.followUp.id && it.followUp.label)) errors.push("followUp " + where);
+        if ("unsure" in it && typeof it.unsure !== "boolean") errors.push("unsure must be boolean " + where);
+        if (s.id === "temper" && it.unsure !== false) errors.push("temper items must have unsure:false " + where);
+        if (it.showIf && !(it.showIf.field && "eq" in it.showIf)) errors.push("bad item showIf " + where);
+        if (it.showIf) itemShowIf.push(it.id);
+        if (it.dependsOn && !ids[it.dependsOn]) errors.push("dependsOn must reference an earlier item " + where);
+      });
+      print(("  " + s.id + "            ").slice(0, 14) + String(s.items.length).padStart(3) + "  " + s.title + (s.showIf ? "  [showIf " + s.showIf.field + "=" + s.showIf.eq + "]" : ""));
+    });
+    print("sections: " + form.sections.length + ", items: " + total + "  " + JSON.stringify(typeCount));
+    print("item-level showIf: " + itemShowIf.join(", "));
+    if (errors.length) print("ERRORS:\n  " + errors.join("\n  "));
+    else print("OK — ids unique, types valid");
+    return errors.length === 0;
+  }
+
+  return { FORMS: [form], allItems: allItems, selfCheck: selfCheck };
+});
+
+</script>
+<script>window.LOTTIE_DATA = {"check":{"v":"4.10.1","fr":50,"ip":0,"op":40,"w":80,"h":80,"nm":"Success Checkmark","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[40,40,0]},"a":{"a":0,"k":[-1.312,6,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[0,0],[0,0],[0,0]],"o":[[0,0],[0,0],[0,0]],"v":[[-15.75,8],[-8,16],[13.125,-4]],"c":false}}},{"ty":"tm","s":{"a":1,"k":[{"i":{"x":[0.667],"y":[1]},"o":{"x":[0.333],"y":[0]},"n":["0p667_1_0p333_0"],"t":25,"s":[0],"e":[100]},{"t":33}]},"e":{"a":0,"k":0},"o":{"a":0,"k":0},"m":1},{"ty":"st","c":{"a":0,"k":[0.984,0.969,0.933,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":3},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3}],"ip":0,"op":40,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"n":["0p833_0p833_0p167_0p167"],"t":25,"s":[0],"e":[98]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"n":["0p833_0p833_0p167_0p167"],"t":30,"s":[98],"e":[0]},{"t":38}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[40,40,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"i":{"x":[0.667,0.667,0.667],"y":[1,1,1]},"o":{"x":[0.333,0.333,0.333],"y":[0,0,0]},"n":["0p667_1_0p333_0","0p667_1_0p333_0","0p667_1_0p333_0"],"t":25,"s":[0,0,100],"e":[100,100,100]},{"t":30}]}},"ao":0,"shapes":[{"d":1,"ty":"el","s":{"a":0,"k":[64,64]},"p":{"a":0,"k":[0,0]}},{"ty":"fl","c":{"a":0,"k":[0.663,0.761,0.478,1]},"o":{"a":0,"k":100},"r":1}],"ip":0,"op":40,"st":0,"bm":0},{"ddd":0,"ind":3,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[39.022,39.022,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"i":{"x":[0.667,0.667,0.667],"y":[1,1,1]},"o":{"x":[0.333,0.333,0.333],"y":[0,0,0]},"n":["0p667_1_0p333_0","0p667_1_0p333_0","0p667_1_0p333_0"],"t":16,"s":[100,100,100],"e":[80,80,100]},{"i":{"x":[0.667,0.667,0.667],"y":[1,1,1]},"o":{"x":[0.333,0.333,0.333],"y":[0,0,0]},"n":["0p667_1_0p333_0","0p667_1_0p333_0","0p667_1_0p333_0"],"t":22,"s":[80,80,100],"e":[120,120,100]},{"i":{"x":[0.667,0.667,0.667],"y":[1,1,1]},"o":{"x":[0.333,0.333,0.333],"y":[0,0,0]},"n":["0p667_1_0p333_0","0p667_1_0p333_0","0p667_1_0p333_0"],"t":25,"s":[120,120,100],"e":[100,100,100]},{"t":29}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"d":1,"ty":"el","s":{"a":0,"k":[60,60]},"p":{"a":0,"k":[0,0]}},{"ty":"tm","s":{"a":1,"k":[{"i":{"x":[0.667],"y":[1]},"o":{"x":[0.333],"y":[0]},"n":["0p667_1_0p333_0"],"t":0,"s":[0],"e":[100]},{"t":16}]},"e":{"a":0,"k":0},"o":{"a":0,"k":0},"m":1},{"ty":"st","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":3},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0.978,0.978]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3}],"ip":0,"op":40,"st":0,"bm":0},{"ddd":0,"ind":4,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"n":["0p833_0p833_0p167_0p167"],"t":21,"s":[0],"e":[98]},{"t":28}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[40,40,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"i":{"x":[0.667,0.667,0.667],"y":[1,1,1]},"o":{"x":[0.333,0.333,0.333],"y":[0,0,0]},"n":["0p667_1_0p333_0","0p667_1_0p333_0","0p667_1_0p333_0"],"t":21,"s":[0,0,100],"e":[100,100,100]},{"t":28}]}},"ao":0,"shapes":[{"d":1,"ty":"el","s":{"a":0,"k":[64,64]},"p":{"a":0,"k":[0,0]}},{"ty":"fl","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"r":1}],"ip":0,"op":40,"st":0,"bm":0}]},"saving":{"v":"4.8.0","meta":{"g":"LottieFiles AE 1.0.0","a":"","k":"","d":"","tc":""},"fr":36,"ip":0,"op":98,"w":500,"h":500,"nm":"loader_dots_3d_V3","ddd":0,"assets":[{"id":"comp_0","layers":[{"ddd":0,"ind":1,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":0,"s":[100]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":29,"s":[100]},{"t":45,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":0,"s":[74.133,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":29,"s":[142,20,0],"to":[0,0,0],"ti":[0,0,0]},{"t":45,"s":[140,20,0]}]},"a":{"a":0,"k":[-0.743,36.823,0]},"s":{"a":1,"k":[{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":0,"s":[100,100,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":29,"s":[100,100,100]},{"t":45,"s":[75,75,100]}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[7.634,0],[0,-7.634],[-7.634,0],[0,7.634]],"o":[[-7.634,0],[0,7.634],[7.634,0],[0,-7.634]],"v":[[0,-13.823],[-13.823,0],[0,13.823],[13.823,0]],"c":true}}},{"ty":"fl","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"r":1,"bm":0},{"ty":"tr","p":{"a":0,"k":[-0.743,36.823]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3,"bm":0}],"ip":0,"op":45,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":0,"s":[100]},{"t":16,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":0,"s":[142,20,0],"to":[0,0,0],"ti":[0,0,0]},{"t":16,"s":[140,20,0]}]},"a":{"a":0,"k":[-0.743,36.823,0]},"s":{"a":1,"k":[{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":0,"s":[100,100,100]},{"t":16,"s":[75,75,100]}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[7.634,0],[0,-7.634],[-7.634,0],[0,7.634]],"o":[[-7.634,0],[0,7.634],[7.634,0],[0,-7.634]],"v":[[0,-13.823],[-13.823,0],[0,13.823],[13.823,0]],"c":true}}},{"ty":"fl","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"r":1,"bm":0},{"ty":"tr","p":{"a":0,"k":[-0.743,36.823]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3,"bm":0}],"ip":0,"op":16,"st":0,"bm":0},{"ddd":0,"ind":3,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":0,"s":[85]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":9,"s":[100]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":29,"s":[100]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":58,"s":[100]},{"t":74,"s":[0]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":0,"s":[18,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":9,"s":[18,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":29,"s":[74.133,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":58,"s":[142,20,0],"to":[0,0,0],"ti":[0,0,0]},{"t":74,"s":[141,20,0]}]},"a":{"a":0,"k":[-0.743,36.823,0]},"s":{"a":1,"k":[{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":0,"s":[85,85,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":9,"s":[100,100,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":29,"s":[100,100,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":58,"s":[100,100,100]},{"t":74,"s":[85,85,100]}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[7.634,0],[0,-7.634],[-7.634,0],[0,7.634]],"o":[[-7.634,0],[0,7.634],[7.634,0],[0,-7.634]],"v":[[0,-13.823],[-13.823,0],[0,13.823],[13.823,0]],"c":true}}},{"ty":"fl","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"r":1,"bm":0},{"ty":"tr","p":{"a":0,"k":[-0.743,36.823]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3,"bm":0}],"ip":0,"op":59,"st":0,"bm":0},{"ddd":0,"ind":4,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":21.001,"s":[0]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":29.001,"s":[85]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":38.001,"s":[100]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":58.001,"s":[100]},{"t":87.001,"s":[100]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":21.001,"s":[19,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":29.001,"s":[18,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":38.001,"s":[18,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":58.001,"s":[74.133,20,0],"to":[0,0,0],"ti":[0,0,0]},{"t":87.001,"s":[142,20,0]}]},"a":{"a":0,"k":[-0.743,36.823,0]},"s":{"a":1,"k":[{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":21.001,"s":[75,75,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":29.001,"s":[85,85,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":38.001,"s":[100,100,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":58.001,"s":[100,100,100]},{"t":87.001,"s":[100,100,100]}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[7.634,0],[0,-7.634],[-7.634,0],[0,7.634]],"o":[[-7.634,0],[0,7.634],[7.634,0],[0,-7.634]],"v":[[0,-13.823],[-13.823,0],[0,13.823],[13.823,0]],"c":true}}},{"ty":"fl","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"r":1,"bm":0},{"ty":"tr","p":{"a":0,"k":[-0.743,36.823]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3,"bm":0}],"ip":21,"op":59,"st":7.667,"bm":0},{"ddd":0,"ind":5,"ty":4,"sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":49.999,"s":[0]},{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":57.999,"s":[85]},{"t":66.999,"s":[100]}]},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":49.999,"s":[19,20,0],"to":[0,0,0],"ti":[0,0,0]},{"i":{"x":0.833,"y":0.833},"o":{"x":0.167,"y":0.167},"t":57.999,"s":[18,20,0],"to":[0,0,0],"ti":[0,0,0]},{"t":66.999,"s":[18,20,0]}]},"a":{"a":0,"k":[-0.743,36.823,0]},"s":{"a":1,"k":[{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":49.999,"s":[75,75,100]},{"i":{"x":[0.833,0.833,0.833],"y":[0.833,0.833,0.833]},"o":{"x":[0.167,0.167,0.167],"y":[0.167,0.167,0.167]},"t":57.999,"s":[85,85,100]},{"t":66.999,"s":[100,100,100]}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[7.634,0],[0,-7.634],[-7.634,0],[0,7.634]],"o":[[-7.634,0],[0,7.634],[7.634,0],[0,-7.634]],"v":[[0,-13.823],[-13.823,0],[0,13.823],[13.823,0]],"c":true}}},{"ty":"fl","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"r":1,"bm":0},{"ty":"tr","p":{"a":0,"k":[-0.743,36.823]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":3,"bm":0}],"ip":50,"op":59,"st":11.333,"bm":0}]}],"layers":[{"ddd":0,"ind":1,"ty":0,"refId":"comp_0","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[250,250,0]},"a":{"a":0,"k":[80,20,0]},"s":{"a":0,"k":[312,312,100]}},"ao":0,"tm":{"a":1,"k":[{"i":{"x":[0.833],"y":[0.833]},"o":{"x":[0.167],"y":[0.167]},"t":0,"s":[0]},{"t":98,"s":[0.967]}]},"w":160,"h":40,"ip":0,"op":129,"st":0,"bm":0}],"markers":[]},"success":{"v":"5.1.1","fr":20,"ip":0,"op":42,"w":150,"h":150,"nm":"Comp 1","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[75,75,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"d":1,"ty":"el","s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0,0]}},{"ty":"st","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":10},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0],"y":[1]},"o":{"x":[0.438],"y":[0]},"n":["0_1_0p438_0"],"t":13,"s":[0],"e":[83]},{"t":32}]},"o":{"a":1,"k":[{"i":{"x":[0],"y":[1]},"o":{"x":[0.438],"y":[0]},"n":["0_1_0p438_0"],"t":13,"s":[-84],"e":[84]},{"t":32}]},"m":1}],"ip":0,"op":125,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[75,75,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"d":1,"ty":"el","s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0,0]}},{"ty":"st","c":{"a":0,"k":[0.369,0.49,0.18,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":9},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0.396],"y":[1]},"o":{"x":[0.576],"y":[0]},"n":["0p396_1_0p576_0"],"t":8,"s":[0],"e":[83]},{"t":25}]},"o":{"a":1,"k":[{"i":{"x":[0.396],"y":[1]},"o":{"x":[0.576],"y":[0]},"n":["0p396_1_0p576_0"],"t":8,"s":[-84],"e":[84]},{"t":25}]},"m":1}],"ip":0,"op":125,"st":0,"bm":0},{"ddd":0,"ind":3,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[75,75,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"d":1,"ty":"el","s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0,0]}},{"ty":"st","c":{"a":0,"k":[0.525,0.639,0.306,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":9},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0.396],"y":[1]},"o":{"x":[0.576],"y":[0]},"n":["0p396_1_0p576_0"],"t":0,"s":[0],"e":[83]},{"t":20}]},"o":{"a":1,"k":[{"i":{"x":[0.396],"y":[1]},"o":{"x":[0.576],"y":[0]},"n":["0p396_1_0p576_0"],"t":0,"s":[-84],"e":[84]},{"t":20}]},"m":1}],"ip":0,"op":125,"st":0,"bm":0},{"ddd":0,"ind":4,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[49.5,27.86,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[0,0],[0,0],[0,0]],"o":[[0,0],[0,0],[0,0]],"v":[[0,41.96],[22.41,64.35],[83.63,0]],"c":false}}},{"ty":"st","c":{"a":0,"k":[0.525,0.639,0.306,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":10},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0],"y":[1]},"o":{"x":[0.257],"y":[0]},"n":["0_1_0p257_0"],"t":20,"s":[0],"e":[100]},{"t":37}]},"o":{"a":0,"k":0},"m":1}],"ip":0,"op":125,"st":0,"bm":0},{"ddd":0,"ind":5,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[49.5,27.86,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[0,0],[0,0],[0,0]],"o":[[0,0],[0,0],[0,0]],"v":[[0,41.96],[22.41,64.35],[83.63,0]],"c":false}}},{"ty":"st","c":{"a":0,"k":[0.275,0.431,0.145,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":10},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0],"y":[1]},"o":{"x":[0.257],"y":[0]},"n":["0_1_0p257_0"],"t":16,"s":[0],"e":[100]},{"t":34}]},"o":{"a":0,"k":0},"m":1}],"ip":0,"op":125,"st":0,"bm":0},{"ddd":0,"ind":6,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[49.5,27.86,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ind":0,"ty":"sh","ks":{"a":0,"k":{"i":[[0,0],[0,0],[0,0]],"o":[[0,0],[0,0],[0,0]],"v":[[0,41.96],[22.41,64.35],[83.63,0]],"c":false}}},{"ty":"st","c":{"a":0,"k":[0.525,0.639,0.306,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":9},"lc":2,"lj":2},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0],"y":[1]},"o":{"x":[0.257],"y":[0]},"n":["0_1_0p257_0"],"t":12,"s":[0],"e":[100]},{"t":29}]},"o":{"a":0,"k":0},"m":1}],"ip":0,"op":125,"st":0,"bm":0},{"ddd":0,"ind":7,"ty":4,"sr":1,"ks":{"o":{"a":0,"k":10},"r":{"a":0,"k":0},"p":{"a":0,"k":[75,75,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"i":{"x":[0,0,0.18],"y":[1,1,1]},"o":{"x":[0,0,0.33],"y":[0,0,0]},"n":["0_1_0_0","0_1_0_0","0p18_1_0p33_0"],"t":10,"s":[0,0,100],"e":[100,100,100]},{"t":42}]}},"ao":0,"shapes":[{"ty":"gr","it":[{"d":1,"ty":"el","s":{"a":0,"k":[150,150]},"p":{"a":0,"k":[0,0]}},{"ty":"fl","c":{"a":0,"k":[0.882,0.922,0.784,1]},"o":{"a":0,"k":100},"r":1},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100},"sk":{"a":0,"k":0},"sa":{"a":0,"k":0}}],"np":2}],"ip":0,"op":125,"st":0,"bm":0}],"markers":[]},"welcome":{"ip":0,"fr":36,"v":"5.1.20","assets":[],"layers":[{"ty":4,"ip":0,"st":0,"ind":4,"hix":3,"ks":{"o":{"a":0,"k":100},"or":{"a":0,"k":[0,0,0]},"a":{"a":0,"k":[96,100.5,0]},"p":{"s":true,"x":{"a":1,"k":[{"t":0,"s":[282],"e":[376.607],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[376.607],"e":[376.607],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[376.607],"e":[282],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":160}]},"y":{"a":1,"k":[{"t":0,"s":[188.5],"e":[256.194],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[256.194],"e":[256.194],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[256.194],"e":[188.5],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":160}]}},"rx":{"a":0,"k":0},"ry":{"a":0,"k":0},"rz":{"a":1,"k":[{"t":0,"s":[-43.831],"e":[-1.089],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[-1.089],"e":[-1.089],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[-1.089],"e":[-43.831],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":160}]},"s":{"a":0,"k":[100,100,100]}},"shapes":[{"ty":"gr","it":[{"ty":"sh","ks":{"a":0,"k":{"c":true,"v":[[41.833,127.259],[58.716,104.929],[79.233,85.868],[101.744,69.168],[126.615,56.279],[103.378,71.528],[81.591,88.777],[60.714,106.931],[41.833,127.259]],"i":[[0,0],[-6.353,6.899],[-7.183,5.973],[-7.811,5.139],[-8.895,3.089],[7.333,-5.686],[7.079,-6],[6.717,-6.172],[5.913,-7.12]],"o":[[4.539,-8.169],[6.485,-6.725],[7.184,-5.985],[7.807,-5.083],[-8.134,4.465],[-7.445,5.626],[-7.08,5.809],[-6.665,6.422],[0,0]]}}},{"ty":"st","o":{"a":0,"k":0},"w":{"a":0,"k":0},"c":{"a":0,"k":[0.227,0.192,0.145,0]},"lc":3,"lj":1,"ml":1},{"ty":"fl","o":{"a":0,"k":100},"r":1,"c":{"a":1,"k":[{"t":0,"s":[0.663,0.761,0.478,0],"e":[0.663,0.761,0.478,0],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":30,"s":[0.663,0.761,0.478,0],"e":[0.663,0.761,0.478,1],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[0.663,0.761,0.478,1],"e":[0.663,0.761,0.478,1],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[0.663,0.761,0.478,1],"e":[0.663,0.761,0.478,0],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":130}]}},{"ty":"tr","o":{"a":0,"k":100},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0.153,0.093]},"r":{"a":0,"k":0}}]},{"ty":"gr","it":[{"ty":"sh","ks":{"a":0,"k":{"c":true,"v":[[186.521,0.363],[0.261,174.1],[1.713,200.423],[8.067,174.823],[149.487,36.308],[105.554,99.665],[57.809,134.702],[37.295,149.402],[19.867,161.928],[40.567,156.3],[190.519,4.9],[191.426,0]],"i":[[0,0],[-5.991,-111.65],[0,0],[0,0],[-54.643,1.271],[18.518,-14.523],[15.794,-11.255],[6.714,-4.9],[0,0],[0,0],[-13.252,76.061],[0,0]],"o":[[-94.038,5.446],[0,0],[0,0],[23.237,-94.764],[-11.437,28.5],[-15.612,12.163],[-6.9,4.9],[0,0],[0,0],[84.961,-23.056],[0,0],[0,0]]}}},{"ty":"st","o":{"a":0,"k":0},"w":{"a":0,"k":0},"c":{"a":0,"k":[0.227,0.192,0.145,0]},"lc":3,"lj":1,"ml":1},{"ty":"fl","o":{"a":0,"k":100},"r":1,"c":{"a":0,"k":[0.663,0.761,0.478,1]}},{"ty":"tr","o":{"a":0,"k":100},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0.153,0.093]},"r":{"a":0,"k":0}}]}],"op":160},{"ty":4,"ip":0,"st":0,"ind":3,"hix":1,"ks":{"o":{"a":0,"k":100},"or":{"a":0,"k":[0,0,0]},"a":{"a":0,"k":[53,146.5,0]},"p":{"s":true,"x":{"a":0,"k":266.841},"y":{"a":0,"k":187}},"rx":{"a":0,"k":0},"ry":{"a":0,"k":0},"rz":{"a":0,"k":0},"s":{"a":1,"k":[{"t":0,"s":[100,100],"e":[110,110],"i":{"x":[0.515,0.515],"y":[0.955,0.955]},"o":{"x":[0.455,0.455],"y":[0.03,0.03]}},{"t":80,"s":[110,110],"e":[100,100],"i":{"x":[0.515,0.515],"y":[0.955,0.955]},"o":{"x":[0.455,0.455],"y":[0.03,0.03]}},{"t":160}]}},"shapes":[{"ty":"gr","it":[{"ty":"sh","ks":{"a":0,"k":{"c":true,"v":[[224.383,163.93],[222.931,182.447],[231.831,166.108],[201.151,2.541],[198.059,0],[195.517,2.9],[180.995,271.039],[195.155,292.279],[187.893,267.771],[196.97,53.01]],"i":[[3.812,-45.385],[0,0],[0,0],[41.391,37.215],[0,0],[0,0],[-60.635,-90.589],[0,0],[0,0],[-40.12,66.806]],"o":[[0,0],[0,0],[25.6,-46.837],[0,0],[0,0],[-69.529,74.8],[0,0],[0,0],[-23.6,-80.422],[16.339,29.409]]}}},{"ty":"st","o":{"a":0,"k":0},"w":{"a":0,"k":0},"c":{"a":0,"k":[0.227,0.192,0.145,0]},"lc":3,"lj":1,"ml":1},{"ty":"fl","o":{"a":0,"k":100},"r":1,"c":{"a":0,"k":[0.525,0.639,0.306,1]}},{"ty":"tr","o":{"a":0,"k":100},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[-139,0]},"r":{"a":0,"k":0}}]}],"op":160},{"ty":4,"ip":0,"st":0,"ind":1,"hix":2,"ks":{"o":{"a":0,"k":100},"or":{"a":0,"k":[0,0,0]},"a":{"a":0,"k":[93.5,84,0]},"p":{"s":true,"x":{"a":1,"k":[{"t":0,"s":[267.341],"e":[168.752],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[168.752],"e":[168.752],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[168.752],"e":[267.341],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":160}]},"y":{"a":1,"k":[{"t":0,"s":[199.5],"e":[251.694],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[251.694],"e":[251.694],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[251.694],"e":[199.5],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":160}]}},"rx":{"a":0,"k":0},"ry":{"a":0,"k":0},"rz":{"a":1,"k":[{"t":0,"s":[55.004],"e":[-0.516],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[-0.516],"e":[-0.516],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[-0.516],"e":[55.004],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":160}]},"s":{"a":0,"k":[100,100,100]}},"shapes":[{"ty":"gr","it":[{"ty":"sh","ks":{"a":0,"k":{"c":true,"v":[[64.083,55.188],[84.234,66.08],[102.934,79.514],[120.362,94.4],[135.43,111.646],[118.547,96.397],[100.756,82.237],[82.783,68.259]],"i":[[6.354,4.357],[-6.354,-4.266],[-6.174,-4.72],[-5.628,-5.264],[-4.323,-6.324],[5.809,4.901],[5.991,4.72],[5.989,4.538]],"o":[[7.049,2.979],[6.535,4.175],[5.991,4.72],[5.687,5.133],[-5.446,-5.446],[-5.809,-4.72],[-5.991,-4.72],[-6.174,-4.357]]}}},{"ty":"st","o":{"a":0,"k":0},"w":{"a":0,"k":0},"c":{"a":0,"k":[0.227,0.192,0.145,0]},"lc":3,"lj":1,"ml":1},{"ty":"fl","o":{"a":0,"k":100},"r":1,"c":{"a":1,"k":[{"t":0,"s":[0.663,0.761,0.478,0],"e":[0.663,0.761,0.478,0],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":30,"s":[0.663,0.761,0.478,0],"e":[0.663,0.761,0.478,1],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":70,"s":[0.663,0.761,0.478,1],"e":[0.663,0.761,0.478,1],"i":{"x":[1],"y":[1]},"o":{"x":[0],"y":[0]}},{"t":90,"s":[0.663,0.761,0.478,1],"e":[0.663,0.761,0.478,0],"i":{"x":[0.515],"y":[0.955]},"o":{"x":[0.455],"y":[0.03]}},{"t":130}]}},{"ty":"tr","o":{"a":0,"k":100},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0,0.444]},"r":{"a":0,"k":0}}]},{"ty":"gr","it":[{"ty":"sh","ks":{"a":0,"k":{"c":true,"v":[[42.48,34.674],[125.262,57.185],[116.911,47.385],[4.9,0.182],[0,0],[0.545,4.72],[51.376,104.93],[158.847,161.207],[186.986,167.016],[161.386,153.945]],"i":[[20.696,58.637],[0,0],[0,0],[35.039,2.178],[0,0],[0,0],[-28.865,-28.32],[-41.571,-8.532],[0,0],[0,0]],"o":[[0,0],[0,0],[-32.677,-37.763],[0,0],[0,0],[4.355,37.216],[28.683,28.32],[0,0],[0,0],[-56.275,-29.045]]}}},{"ty":"st","o":{"a":0,"k":0},"w":{"a":0,"k":0},"c":{"a":0,"k":[0.227,0.192,0.145,0]},"lc":3,"lj":1,"ml":1},{"ty":"fl","o":{"a":0,"k":100},"r":1,"c":{"a":0,"k":[0.275,0.431,0.145,1]}},{"ty":"tr","o":{"a":0,"k":100},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"p":{"a":0,"k":[0,0.444]},"r":{"a":0,"k":0}}]}],"op":160}],"op":160,"w":550,"h":400}};</script>
+<script>
+/* motion.js — Lottie wrapper (SPEC §5)
+ *
+ *   Motion.mount(slot, containerEl, opts?) -> { play(), stop(), destroy() }
+ *     slot: "welcome" | "saving" | "success" | "check"
+ *     welcome/saving loop, success/check play once.
+ *     opts (optional): { loop?: boolean, autoplay?: boolean (default true), speed?: number }
+ *   Motion.reducedMotion -> boolean (live; follows prefers-reduced-motion changes)
+ *
+ * Data: window.LOTTIE_DATA[slot] (inlined by build) or fetch("lottie/<slot>.json") in dev
+ *   (base dir overridable with window.MOTION_BASE, e.g. '../src/lottie/' for test pages).
+ * Renderer: global `lottie` (lottie_light 5.12.2, loaded by the page — may be `async`), SVG.
+ *   If lottie is not there yet, mount returns at once and finishes when it arrives
+ *   (script load event / 100ms polling, max 6s); otherwise it stays a silent no-op.
+ * Never throws. When lottie is missing / data unavailable the container stays empty;
+ * with reduced motion a static frame is shown (when lottie is available).
+ */
+(function () {
+  'use strict';
+
+  var LOOP = { welcome: true, saving: true, success: false, check: false };
+  // Frame shown when motion is reduced: the "finished" look reads better for one-shot slots.
+  var STATIC_AT_END = { success: true, check: true };
+  var MQ = '(prefers-reduced-motion: reduce)';
+
+  var mql = null;
+  try { mql = window.matchMedia ? window.matchMedia(MQ) : null; } catch (e) { mql = null; }
+
+  var cache = {};      // slot -> Promise<data|null>
+  var live = [];       // active instances (for reduced-motion changes)
+
+  var NOOP_HANDLE = { play: function () {}, stop: function () {}, destroy: function () {} };
+
+  function isReduced() {
+    return !!(mql && mql.matches);
+  }
+
+  function clone(data) {
+    // lottie mutates animationData; keep the shared source pristine.
+    try { return JSON.parse(JSON.stringify(data)); } catch (e) { return null; }
+  }
+
+  function getData(slot) {
+    try {
+      var inl = window.LOTTIE_DATA && window.LOTTIE_DATA[slot];
+      if (inl) return Promise.resolve(inl);
+    } catch (e) { /* ignore */ }
+    if (cache[slot]) return cache[slot];
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    var base = (typeof window.MOTION_BASE === 'string') ? window.MOTION_BASE : 'lottie/';
+    cache[slot] = fetch(base + slot + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (d) {
+        if (!d) delete cache[slot]; // allow retry later
+        return d;
+      });
+    return cache[slot];
+  }
+
+  function hasLottie() {
+    return typeof window.lottie !== 'undefined' && window.lottie && typeof window.lottie.loadAnimation === 'function';
+  }
+
+  // Resolves true once global `lottie` exists (script load event or 100ms polling, up to 6s), else false.
+  var lottieWait = null;
+  function whenLottie() {
+    if (hasLottie()) return Promise.resolve(true);
+    if (lottieWait) return lottieWait;
+    lottieWait = new Promise(function (resolve) {
+      var done = false, timer = null, scripts = [];
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        for (var i = 0; i < scripts.length; i++) {
+          try { scripts[i].removeEventListener('load', check); scripts[i].removeEventListener('error', check); } catch (e) { /* ignore */ }
+        }
+        if (!ok) lottieWait = null; // a later mount may try again
+        resolve(ok);
+      }
+      function check() { if (hasLottie()) finish(true); }
+      try {
+        var all = document.getElementsByTagName('script');
+        for (var i = 0; i < all.length; i++) {
+          if (/lottie|bodymovin/i.test(all[i].src || '')) {
+            scripts.push(all[i]);
+            all[i].addEventListener('load', check);
+            all[i].addEventListener('error', check);
+          }
+        }
+      } catch (e) { /* ignore */ }
+      var started = Date.now();
+      timer = setInterval(function () {
+        if (hasLottie()) finish(true);
+        else if (Date.now() - started >= 6000) finish(false);
+      }, 100);
+    });
+    return lottieWait;
+  }
+
+  function Instance(slot, el, opts) {
+    this.slot = slot;
+    this.el = el;
+    this.loop = typeof opts.loop === 'boolean' ? opts.loop : !!LOOP[slot];
+    this.autoplay = opts.autoplay !== false;
+    this.speed = typeof opts.speed === 'number' && opts.speed > 0 ? opts.speed : 1;
+    this.anim = null;
+    this.wantPlay = this.autoplay;
+    this.dead = false;
+  }
+
+  Instance.prototype.build = function (data) {
+    if (this.dead || !data || typeof window.lottie === 'undefined' || !window.lottie.loadAnimation) return;
+    var src = clone(data);
+    if (!src) return;
+    try {
+      this.anim = window.lottie.loadAnimation({
+        container: this.el,
+        renderer: 'svg',
+        loop: this.loop,
+        autoplay: false,
+        animationData: src,
+        rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: false }
+      });
+      this.anim.setSpeed(this.speed);
+      var svg = this.el.querySelector('svg');
+      if (svg) { svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false'); }
+      this.apply();
+    } catch (e) {
+      this.anim = null;
+      try { this.el.innerHTML = ''; } catch (e2) { /* ignore */ }
+    }
+  };
+
+  // Bring the animation into the state implied by wantPlay + reduced motion.
+  Instance.prototype.apply = function () {
+    var a = this.anim;
+    if (!a) return;
+    try {
+      if (isReduced()) {
+        var f = STATIC_AT_END[this.slot] ? Math.max(0, a.totalFrames - 1) : 0;
+        a.goToAndStop(f, true);
+      } else if (this.wantPlay) {
+        if (!this.loop) a.goToAndPlay(0, true); else a.play();
+      } else {
+        a.pause();
+      }
+    } catch (e) { /* ignore */ }
+  };
+
+  Instance.prototype.handle = function () {
+    var self = this;
+    return {
+      play: function () {
+        if (self.dead) return;
+        self.wantPlay = true;
+        self.apply();
+      },
+      stop: function () {
+        if (self.dead) return;
+        self.wantPlay = false;
+        if (self.anim) { try { self.anim.goToAndStop(0, true); } catch (e) { /* ignore */ } }
+        if (isReduced()) self.apply();
+      },
+      destroy: function () { self.destroy(); }
+    };
+  };
+
+  Instance.prototype.destroy = function () {
+    if (this.dead) return;
+    this.dead = true;
+    if (this.anim) { try { this.anim.destroy(); } catch (e) { /* ignore */ } }
+    this.anim = null;
+    try { if (this.el && this.el.__motion === this) delete this.el.__motion; } catch (e) { /* ignore */ }
+    try { if (this.el) this.el.innerHTML = ''; } catch (e) { /* ignore */ }
+    var i = live.indexOf(this);
+    if (i >= 0) live.splice(i, 1);
+  };
+
+  function mount(slot, el, opts) {
+    try {
+      if (!el || !el.nodeType || !Object.prototype.hasOwnProperty.call(LOOP, slot)) return NOOP_HANDLE;
+      if (el.__motion) el.__motion.destroy();          // re-mount on same element
+      try { el.innerHTML = ''; } catch (e) { /* ignore */ }
+
+      var inst = new Instance(slot, el, opts || {});
+      el.__motion = inst;
+      live.push(inst);
+
+      // lottie_light may be loaded with `async`: wait for it (and the data) without blocking.
+      // play/stop/destroy before it arrives only update state, which build() then honors.
+      Promise.all([whenLottie(), getData(slot)]).then(function (r) {
+        if (r[0]) inst.build(r[1]);
+      }, function () { /* ignore */ });
+      return inst.handle();
+    } catch (e) {
+      return NOOP_HANDLE;
+    }
+  }
+
+  function onChange() {
+    api.reducedMotion = isReduced();
+    for (var i = 0; i < live.length; i++) live[i].apply();
+  }
+  if (mql) {
+    try {
+      if (mql.addEventListener) mql.addEventListener('change', onChange);
+      else if (mql.addListener) mql.addListener(onChange);
+    } catch (e) { /* ignore */ }
+  }
+
+  var api = {
+    mount: mount,
+    reducedMotion: isReduced()
+  };
+  window.Motion = api;
+})();
+
+</script>
+<script>
+/*
+ * 건강 자가 체크 — 화면 흐름 / 상태 / 저장 어댑터 (SPEC §3·§6, SPEC-v2 §1·§3·§5)
+ * - 환자 정보는 메모리에만 보관. localStorage에는 글씨 크기(ckl.fontScale)와
+ *   관리자 API 설정(ckl.api, 환자정보 아님)만 저장.
+ * - 아이콘 일부 경로는 Lucide(https://lucide.dev, ISC License)에서 가져옴.
+ */
+(function () {
+  "use strict";
+
+  var D = window.ChecklistData;
+  var screenEl = document.getElementById("screen");
+  if (!D || !D.CHECKLISTS) {
+    screenEl.innerHTML = '<p class="noscript">체크리스트를 불러오지 못했습니다. 데스크에 말씀해 주세요.</p>';
+    return;
+  }
+  var CL = D.CHECKLISTS;
+  var BY_ID = {};
+  var FLAT = {};
+  CL.forEach(function (c) {
+    BY_ID[c.id] = c;
+    var arr = [];
+    c.groups.forEach(function (g) {
+      g.items.forEach(function (t) { arr.push({ no: arr.length + 1, section: g.name || null, text: t }); });
+    });
+    FLAT[c.id] = arr;
+  });
+
+  /* ---------- 문진표 데이터 (window.IntakeData, SPEC-v2 §4) ---------- */
+  var FORM_ID = "herbal";
+  function formObj() {
+    var d = window.IntakeData;
+    if (!d || !d.FORMS || !d.FORMS.length) return null;
+    for (var i = 0; i < d.FORMS.length; i++) if (d.FORMS[i].id === FORM_ID) return d.FORMS[i];
+    return d.FORMS[0];
+  }
+  // 개발 중(빌드 전) intake.js가 아직 없으면 테스트용 스텁을 불러온다. 빌드본에는 해당 없음.
+  if (!window.IntakeData && document.querySelector('script[src="data/intake.js"]')) {
+    var stub = document.createElement("script");
+    stub.src = "../tests/fixtures/intake-stub.js";
+    stub.onload = function () { if (state.screen === "pick") go("pick", { keepScroll: true, noFocus: true }); };
+    document.head.appendChild(stub);
+  }
+
+  var params = new URLSearchParams(location.search);
+  var FAIL = params.get("fail"); // "1" = 항상 실패, "once" = 첫 시도만 실패 (데모 모드 전용)
+  function numParam(k, def) { var v = parseFloat(params.get(k)); return v > 0 ? v * 1000 : def; }
+  var IDLE_MS = numParam("idle", 180000);     // 테스트용 ?idle=초
+  var PROMPT_MS = numParam("prompt", 30000);  // 테스트용 ?prompt=초
+  var DONE_MS = numParam("done", 30000);      // 테스트용 ?done=초
+  var FONT_KEY = "ckl.fontScale";
+  var SCALES = { normal: 1, large: 1, xlarge: 1 };
+  var reduceMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  function reduced() {
+    try { if (window.Motion && typeof window.Motion.reducedMotion === "boolean" && window.Motion.reducedMotion) return true; } catch (e) {}
+    return !!reduceMQ.matches;
+  }
+
+  /* ---------- 아이콘 (24px 라인 아이콘, stroke=currentColor) ---------- */
+  function svg(body, sw) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+  }
+  var I = {
+    check: svg('<path d="M20 6 9 17l-5-5"/>', 2.6),
+    x: svg('<path d="M18 6 6 18M6 6l12 12"/>', 2.6),
+    back: svg('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
+    next: svg('<path d="M5 12h14M12 5l7 7-7 7"/>'),
+    chev: svg('<path d="m9 18 6-6-6-6"/>'),
+    list: svg('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+    single: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10h10M7 14h6"/>'),
+    alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>'),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    leaf: svg('<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 9-9"/>', 1.6),
+    send: svg('<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>'),
+    herb: svg('<path d="M12 21V11"/><path d="M12 11c0-4 3-7 8-7 0 5-3 7-8 7z"/><path d="M12 14c0-3-2.5-5-7-5 0 4 2.5 5 7 5z"/><path d="M7 21h10"/>', 1.9),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.7),
+    minus: svg('<path d="M5 12h14"/>', 2.6),
+    plus: svg('<path d="M12 5v14M5 12h14"/>', 2.6),
+    retry: svg('<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>')
+  };
+  var CL_ICON = {
+    inflammation: svg('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>', 1.9),
+    sleep: svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>', 1.9),
+    autonomic: svg('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>', 1.9),
+    gut: svg('<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>', 1.9),
+    pain: svg('<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>', 1.9),
+    menopause: svg('<circle cx="12" cy="12" r="3"/><path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15"/>', 1.9)
+  };
+  var FALLBACK = {
+    welcome: '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#E1EBC8"/><path d="M38 84c0-26 16-42 46-46-3 30-19 46-46 46z" fill="#5E7D2E"/><path d="M38 84c10-13 20-23 30-30" stroke="#FBF7EE" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+    saving: '<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>',
+    success: '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#E1EBC8"/><circle cx="60" cy="60" r="38" fill="#5E7D2E"/><path d="M43 61l12 12 23-25" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    check: '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="#E1EBC8"/><path d="M40 61l13 13 27-29" stroke="#5E7D2E" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  /* ---------- 유틸 ---------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function questionHtml(s) {
+    var tokens = /(「[^」\n]+」[가-힣]*|[\p{L}\p{N}]*\([^()\n]{1,8}\)[\p{L}\p{N}]*|\d+-\d+[\p{L}]*)/gu;
+    return String(s).split(tokens).map(function (part, i) {
+      return i % 2 ? '<span class="keep-token">' + esc(part) + "</span>" : esc(part);
+    }).join("");
+  }
+  function kstISO(d) {
+    return new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, -1) + "+09:00";
+  }
+  function uuid() {
+    var c = window.crypto || window.msCrypto;
+    if (c && typeof c.randomUUID === "function") { try { return c.randomUUID(); } catch (e) {} }
+    var b = new Uint8Array(16);
+    if (c && c.getRandomValues) c.getRandomValues(b);
+    else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function $(sel) { return screenEl.querySelector(sel); }
+  function announce(msg) { var a = document.getElementById("announcer"); a.textContent = ""; setTimeout(function () { a.textContent = msg; }, 30); }
+
+  /* ---------- 상태 ---------- */
+  var state = {};
+  function freshState() {
+    return {
+      screen: "start",
+      patient: { name: "", birth: "", visitType: "", sex: "" },
+      herbal: false,    // 한약 상담 문진표 선택 여부
+      intake: {},       // itemId -> { v: 값, u: 헷갈림, f: 추가 답(followUp) }
+      sec: 0,           // 보이는 문진표 페이지 중 현재 인덱스
+      saveOffline: false,
+      saveRejected: false,
+      picks: [],        // 선택한 체크리스트 id (원본 순서)
+      answers: {},      // id -> [true|false|null, ...]
+      cur: 0,           // picks 안의 현재 체크리스트 인덱스
+      qi: 0,            // 현재 문항 인덱스
+      mode: "single",   // "single" | "list"
+      submitting: false,
+      saveResult: null,
+      saveError: null
+    };
+  }
+  var fontScale = "normal";
+  try { var fs = localStorage.getItem(FONT_KEY); if (SCALES[fs]) fontScale = fs; } catch (e) {}
+
+  function curId() { return state.picks[state.cur]; }
+  function ans(id) {
+    if (!state.answers[id]) { state.answers[id] = FLAT[id].map(function () { return null; }); }
+    return state.answers[id];
+  }
+  function countOf(id) { return ans(id).filter(function (v) { return v === true; }).length; }
+  function isComplete(id) { return ans(id).every(function (v) { return v !== null; }); }
+  function firstNull(id) { var a = ans(id), i = a.indexOf(null); return i < 0 ? 0 : i; }
+  function answeredCount(id) { return ans(id).filter(function (v) { return v !== null; }).length; }
+  function levelInfo(id) {
+    var c = BY_ID[id], n = countOf(id), lv = D.levelOf(n);
+    return { count: n, total: FLAT[id].length, level: lv, label: D.LEVEL_LABELS[lv], text: lv ? c.results[lv - 1] : "해당하는 항목이 없습니다." };
+  }
+  function isDirty() {
+    var p = state.patient;
+    if (p.name.trim() || p.birth || p.visitType || p.sex || state.picks.length || state.herbal) return true;
+    if (Object.keys(state.intake).some(function (k) { var a = state.intake[k]; return a && (a.u || a.v !== undefined || a.f); })) return true;
+    return Object.keys(state.answers).some(function (k) { return state.answers[k].some(function (v) { return v !== null; }); });
+  }
+
+  /* ---------- 저장 어댑터 (SPEC §6 / v2 §1) ----------
+   * 우선순위: google.script.run → APP_CONFIG.apiUrl(fetch, text/plain) → 데모 모드 */
+  var API_KEY_STORE = "ckl.api";
+  function apiConf() {
+    var c = window.APP_CONFIG || {}, o = { apiUrl: c.apiUrl || "", apiKey: c.apiKey || "", source: c.apiUrl ? "config" : "" };
+    try {
+      var sv = JSON.parse(localStorage.getItem(API_KEY_STORE) || "null");
+      if (sv && sv.apiUrl) { o.apiUrl = sv.apiUrl; o.apiKey = sv.apiKey || ""; o.source = "admin"; }
+    } catch (e) {}
+    return o;
+  }
+  function gasRun() { return window.google && window.google.script && window.google.script.run; }
+  function inGAS() { return !!(window.google && window.google.script) || /googleusercontent\.com$|script\.google\.com$/.test(location.hostname); }
+  function saveRejection(res) {
+    var err = new Error(res.error || "저장에 실패했습니다.");
+    err.saveRejected = true;
+    return err;
+  }
+  function postApi(body, ms) {
+    var conf = apiConf();
+    return new Promise(function (resolve, reject) {
+      var ctrl = window.AbortController ? new AbortController() : null, done = false;
+      var timer = setTimeout(function () {
+        if (done) return; done = true; if (ctrl) ctrl.abort();
+        reject(new Error("응답 시간이 초과되었습니다."));
+      }, ms || 45000);
+      fetch(conf.apiUrl, {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body), cache: "no-store", redirect: "follow", signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        if (done) return; done = true; clearTimeout(timer);
+        var j; try { j = JSON.parse(t); } catch (e) { reject(new Error("서버 응답을 이해하지 못했습니다.")); return; }
+        resolve(j);
+      }, function (err) {
+        if (done) return; done = true; clearTimeout(timer);
+        var e = new Error("인터넷 연결을 확인해 주세요."); e.offline = true; e.cause = err; reject(e);
+      });
+    });
+  }
+  var demoAttempts = 0;
+  var Saver = {
+    submit: function (payload) {
+      var run = gasRun();
+      if (run) {
+        return new Promise(function (resolve, reject) {
+          var settled = false;
+          var timer = setTimeout(function () { if (!settled) { settled = true; reject(new Error("응답 시간이 초과되었습니다.")); } }, 45000);
+          run.withSuccessHandler(function (res) {
+            if (settled) return; settled = true; clearTimeout(timer);
+            if (res && res.ok === false) reject(saveRejection(res));
+            else resolve(res || { ok: true });
+          }).withFailureHandler(function (err) {
+            if (settled) return; settled = true; clearTimeout(timer);
+            reject(err instanceof Error ? err : new Error(String((err && err.message) || err)));
+          }).saveResult(payload);
+        });
+      }
+      var conf = apiConf();
+      if (conf.apiUrl) {
+        return postApi({ key: conf.apiKey, payload: payload }, 45000).then(function (res) {
+          if (res && res.ok === false) throw saveRejection(res);
+          if (!res || res.ok !== true) throw new Error("서버 응답을 이해하지 못했습니다.");
+          return res;
+        });
+      }
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          demoAttempts++;
+          if (FAIL === "1" || (FAIL === "once" && demoAttempts === 1)) {
+            reject(new Error("데모 모드: 저장 실패를 흉내냈습니다 (?fail=" + FAIL + ")"));
+            return;
+          }
+          window.__lastPayload = payload;
+          resolve({ ok: true, fileId: "demo", fileUrl: "", rowNumber: 0 });
+        }, 600);
+      });
+    }
+  };
+  window.Saver = Saver;
+
+  function clientApp() {
+    if (inGAS()) return "gas";
+    try { if ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) return "pwa"; } catch (e) {}
+    return "web";
+  }
+
+  function submissionContent() {
+    var f = formObj();
+    return {
+      patient: { name: state.patient.name.trim(), birth: state.patient.birth, visitType: state.patient.visitType, sex: state.patient.sex },
+      results: state.picks.map(function (id) {
+        var c = BY_ID[id], L = levelInfo(id), a = ans(id);
+        return {
+          checklistId: id, title: c.title, total: L.total, count: L.count, level: L.level,
+          levelLabel: L.label, resultText: L.text,
+          items: FLAT[id].map(function (it, i) { return { no: it.no, section: it.section, text: it.text, checked: a[i] === true }; })
+        };
+      }),
+      questionnaires: state.herbal && f ? [buildQuestionnaire(f)] : []
+    };
+  }
+
+  /* ---------- 문진표 답 계산 ---------- */
+  function condOk(c) {
+    if (!c || !c.field) return true;
+    var v;
+    if (c.field.indexOf("patient.") === 0) v = state.patient[c.field.slice(8)];
+    else { var a = state.intake[c.field]; v = a ? a.v : undefined; }
+    if ("eq" in c) return Array.isArray(v) ? v.indexOf(c.eq) >= 0 : v === c.eq;
+    if ("ne" in c) return v !== c.ne;
+    if (c["in"]) return c["in"].indexOf(v) >= 0;
+    return true;
+  }
+  function visSections() { var f = formObj(); return f ? f.sections.filter(function (s) { return condOk(s.showIf); }) : []; }
+  function depOk(it) {
+    if (!it.dependsOn) return true;
+    var p = itemById(it.dependsOn);
+    return !!p && itemAnswered(p, state.intake[it.dependsOn]);
+  }
+  function visItems(sec) { return sec.items.filter(function (it) { return condOk(it.showIf) && depOk(it); }); }
+  function isQ(it) { return it.type !== "note"; }
+  function herbalCountText() {
+    var secs = visSections(), count = 0;
+    secs.forEach(function (sec) { count += visItems(sec).filter(isQ).length; });
+    return secs.length + "개 영역 · 문항 " + count + "개";
+  }
+  function hasUnsure(it) { return (it.type === "check" || it.type === "single" || it.type === "multi") && it.unsure !== false; }
+  function filledVal(type, v) {
+    if (v === undefined || v === null) return false;
+    if (type === "check") return v === true;
+    if (type === "multi") return Array.isArray(v) && v.length > 0;
+    if (type === "number" || type === "time") return typeof v === "number" && !isNaN(v);
+    if (type === "text") return typeof v === "string" && v.trim() !== "";
+    return v !== "";
+  }
+  function itemAnswered(it, a) {
+    if (!a) return false;
+    if (it.type === "compound") return !!a.v && (it.parts || []).some(function (p) { return filledVal(p.type, a.v[p.id]); });
+    return filledVal(it.type, a.v);
+  }
+  function hourLabel(h) { return h + "시"; }
+  function valDisplay(type, v, unit) {
+    if (type === "check") return "해당";
+    if (type === "multi") return v.join(", ");
+    if (type === "number") return String(v) + (unit || "");
+    if (type === "time") return hourLabel(v);
+    if (type === "text") return v.trim();
+    return String(v);
+  }
+  function fuLabel(fu) { return String(fu.label || "").replace(/[?？]\s*$/, ""); }
+  function answerOf(it, sec) {
+    var a = state.intake[it.id], answered = itemAnswered(it, a);
+    if (!answered && !(a && a.u && hasUnsure(it))) return null;
+    var o = { itemId: it.id, section: sec.title, question: it.label, type: it.type, value: null, display: "헷갈림", unsure: !answered };
+    if (!answered) return o;
+    if (it.type === "compound") {
+      var val = {}, parts = [];
+      (it.parts || []).forEach(function (p) {
+        var pv = a.v[p.id], ok = filledVal(p.type, pv);
+        val[p.id] = ok ? (p.type === "text" ? pv.trim() : p.type === "multi" ? pv.slice() : pv) : (p.type === "text" ? "" : null);
+        if (ok) parts.push((p.label ? p.label + " " : "") + valDisplay(p.type, pv, p.unit));
+      });
+      o.value = val; o.display = parts.join(" / ");
+    } else {
+      o.value = it.type === "multi" ? a.v.slice() : it.type === "text" ? a.v.trim() : a.v;
+      o.display = valDisplay(it.type, a.v, it.unit);
+    }
+    if (it.followUp && typeof a.f === "string" && a.f.trim()) {
+      o.followUp = a.f.trim();
+      o.display += " (" + fuLabel(it.followUp) + ": " + o.followUp + ")";
+    }
+    return o;
+  }
+  function buildQuestionnaire(f) {
+    var answers = [], total = 0;
+    visSections().forEach(function (sec) {
+      visItems(sec).forEach(function (it) {
+        if (!isQ(it)) return;
+        total++;
+        var o = answerOf(it, sec);
+        if (o) answers.push(o);
+      });
+    });
+    return {
+      formId: f.id, title: f.title, version: f.version || "",
+      answeredCount: answers.filter(function (x) { return !x.unsure; }).length, totalCount: total, answers: answers
+    };
+  }
+  function secStats(sec) {
+    var n = 0, u = 0, t = 0;
+    visItems(sec).forEach(function (it) {
+      if (!isQ(it)) return; t++;
+      var a = state.intake[it.id];
+      if (itemAnswered(it, a)) n++; else if (a && a.u && hasUnsure(it)) u++;
+    });
+    return { answered: n, unsure: u, total: t };
+  }
+
+  /* ---------- 모션 (window.Motion 없으면 정적 대체) ---------- */
+  var motions = [];
+  function mountMotion(slot, el) {
+    if (!el) return;
+    try {
+      if (window.Motion && typeof window.Motion.mount === "function") {
+        var m = window.Motion.mount(slot, el);
+        if (m) { motions.push(m); try { if (typeof m.play === "function") m.play(); } catch (e) {} }
+        return;
+      }
+    } catch (e) { if (window.console) console.warn("Motion.mount 실패:", e); }
+    el.classList.add("motion-fallback");
+    el.innerHTML = FALLBACK[slot] || "";
+  }
+  function destroyMotions() {
+    motions.forEach(function (m) { try { if (m && m.destroy) m.destroy(); } catch (e) {} });
+    motions = [];
+  }
+
+  /* ---------- 글씨 크기 ---------- */
+  function setFont(v, silent) {
+    if (!SCALES[v]) v = "normal";
+    fontScale = v;
+    document.documentElement.setAttribute("data-font", v);
+    try { localStorage.setItem(FONT_KEY, v); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll("[data-font-set]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-font-set") === v ? "true" : "false");
+    });
+    if (!silent) announce("글씨 크기: " + ({ normal: "보통", large: "크게", xlarge: "아주 크게" })[v]);
+  }
+
+  /* ---------- 화면 렌더 ---------- */
+  var timers = { advance: null, done: null, doneTick: null };
+  var answerLock = false;
+  var gen = 0; // reset 세대 (비동기 결과 무시용)
+
+  function go(screen, opts) {
+    opts = opts || {};
+    clearTimeout(timers.advance); answerLock = false;
+    clearInterval(timers.doneTick); clearTimeout(timers.done);
+    destroyMotions();
+    state.screen = screen;
+    var html = RENDER[screen]();
+    screenEl.className = "screen" + (opts.cls ? " " + opts.cls : "");
+    screenEl.innerHTML = '<div class="enter screen-body" style="display:flex;flex-direction:column;flex:1">' + html + "</div>";
+    if (!opts.keepScroll) window.scrollTo(0, 0);
+    document.getElementById("topbar").querySelector(".home-btn").hidden = (screen === "start" || screen === "saving" || screen === "done");
+    var h = screenEl.querySelector("[data-focus]");
+    if (h && !opts.noFocus) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+    if (AFTER[screen]) AFTER[screen]();
+    markActivity();
+    Hist.sync();
+    if (screen === "start" && typeof maybeApplyUpdate === "function") setTimeout(maybeApplyUpdate, 300);
+  }
+
+  function backBtn(label, action, testid) {
+    return '<button type="button" class="btn btn-ghost" data-action="' + action + '" data-testid="' + (testid || "back") + '">' + I.back + "<span>" + esc(label) + "</span></button>";
+  }
+
+  var RENDER = {
+    start: function () {
+      var fp = [["normal", "보통"], ["large", "크게"], ["xlarge", "아주 크게"]].map(function (f, i) {
+        return '<button type="button" data-font-set="' + f[0] + '" aria-pressed="' + (fontScale === f[0]) + '"><b style="font-size:' + [1, 1.25, 1.5][i] + 'rem">가</b><span class="s">' + f[1] + "</span></button>";
+      }).join("");
+      return '<section class="start stack-0" style="display:flex;flex-direction:column">' +
+        '<div class="welcome-motion" id="m-welcome" data-testid="admin-logo"></div>' +
+        '<h1 class="title" tabindex="-1" data-focus>안녕하세요.<br>몸 상태를 편하게<br>체크해 보세요.</h1>' +
+        '<p class="lead">간단한 질문에 답하시면, 진료 전에 원장님이 참고하실 수 있도록 결과가 전달됩니다.</p>' +
+        '<ul class="points">' +
+        "<li>" + I.check + "<span>질문마다 <span class=\"nw\">「예」</span> 또는 <span class=\"nw\">「아니요」만</span> 누르시면 돼요.</span></li>" +
+        "<li>" + I.check + "<span>문진표와 체크리스트 중 필요한 것만 골라 작성해요.</span></li>" +
+        "<li>" + I.check + "<span>잘못 누르셔도 <span class=\"nw\">「이전 문항」으로</span> 돌아가 고칠 수 있어요.</span></li>" +
+        "</ul>" +
+        '<div class="font-pick card"><h2>글씨 크기를 골라 주세요 (화면 맨 위에서도 바꿀 수 있어요)</h2><div class="opts">' + fp + "</div></div>" +
+        '<button type="button" class="btn btn-primary btn-lg btn-block" style="margin-left:auto;margin-right:auto" data-action="start" data-testid="start"><span>시작하기</span>' + I.next + "</button>" +
+        "</section>";
+    },
+
+    info: function () {
+      var p = state.patient;
+      function vbtn(v, sub) {
+        return '<button type="button" class="seg-btn" data-action="visit" data-v="' + v + '" data-testid="visit-' + v + '" aria-pressed="' + (p.visitType === v) + '">' +
+          '<span class="ck">' + I.check + "</span><span>" + v + "<small>" + sub + "</small></span></button>";
+      }
+      return '<h1 class="title" tabindex="-1" data-focus>기본 정보를 알려 주세요</h1>' +
+        '<p class="lead">결과를 원장님께 바르게 전달하기 위해 필요해요.</p>' +
+        '<div class="form card">' +
+        '<div class="field"><label class="label" for="f-name">성함 <span class="tag">필수</span></label>' +
+        '<input class="input" id="f-name" data-testid="name" type="text" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="예: 홍길동" value="' + esc(p.name) + '" aria-describedby="err-name">' +
+        '<div class="err" id="err-name" role="alert"></div></div>' +
+        '<div class="field"><label class="label" for="f-birth">생년월일 6자리 <span class="tag optional">선택</span></label>' +
+        '<input class="input birth" id="f-birth" data-testid="birth" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="예: 560312" value="' + esc(p.birth) + '" aria-describedby="hint-birth err-birth">' +
+        '<p class="hint" id="hint-birth">' + birthHint(p.birth) + "</p>" +
+        '<div class="err" id="err-birth" role="alert"></div></div>' +
+        '<div class="field" role="group" aria-labelledby="lbl-visit"><div class="label" id="lbl-visit">진료 구분 <span class="tag">필수</span></div>' +
+        '<div class="seg">' + vbtn("초진", "처음 오셨어요") + vbtn("재진", "다시 오셨어요") + "</div>" +
+        '<div class="err" id="err-visit" role="alert"></div></div>' +
+        '<div class="field" role="group" aria-labelledby="lbl-sex"><div class="label" id="lbl-sex">성별 <span class="tag optional">문진표 작성 시 필요</span></div>' +
+        sexButtons() + '<div class="err" id="err-sex" role="alert"></div></div>' +
+        "</div>" +
+        '<div class="spacer"></div>' +
+        '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="info-next" data-testid="info-next"><span>다음</span>' + I.next + "</button>" +
+        '<div class="nav-row">' + backBtn("처음으로", "home", "back") + "</div></div>";
+    },
+
+    pick: function () {
+      var cards = CL.map(function (c) {
+        var on = state.picks.indexOf(c.id) >= 0;
+        var n = FLAT[c.id].length;
+        var done = state.answers[c.id] ? answeredCount(c.id) : 0;
+        return '<button type="button" class="pick" data-action="pick" data-id="' + c.id + '" data-testid="pick-' + c.id + '" aria-pressed="' + on + '">' +
+          '<span class="pick-top"><span class="pick-ico">' + CL_ICON[c.id] + '</span><span class="pick-title">' + esc(c.title) + "</span></span>" +
+          '<span class="pick-desc">' + esc(c.desc) + "</span>" +
+          '<span class="pick-foot"><span class="pick-meta">문항 ' + n + "개" + (done ? " · " + done + "개 답함" : "") + "</span>" +
+          pickState(on) + "</span></button>";
+      }).join("");
+      var f = formObj(), herbal = "";
+      if (f) {
+        herbal = '<section class="zone zone-herbal"><h2 class="zone-title">상담 문진표</h2>' +
+          '<button type="button" class="pick pick-herbal" data-action="pick-herbal" data-testid="pick-herbal" aria-pressed="' + state.herbal + '">' +
+          '<span class="pick-top"><span class="pick-ico">' + I.herb + '</span><span class="pick-title">' + esc(f.title) + "</span></span>" +
+          '<span class="pick-desc">체질과 평소 몸 상태를 자세히 여쭤보는 문진표예요. 모든 문항은 아는 만큼만 답하시면 됩니다.</span>' +
+          '<span class="pick-foot"><span class="pick-meta" id="herbal-count" aria-live="polite">' + herbalCountText() + "</span>" + pickState(state.herbal) + "</span></button>" +
+          (state.herbal && !state.patient.sex ? '<div class="sex-need card" id="sex-need"><p class="label">문진표에는 성별이 필요해요</p>' + sexButtons() + "</div>" : "") +
+          "</section>";
+      }
+      return '<h1 class="title" tabindex="-1" data-focus>무엇을 작성할까요?</h1>' +
+        '<p class="lead">필요한 것을 <b>여러 개</b> 골라도 됩니다.</p>' +
+        herbal +
+        '<section class="zone"><h2 class="zone-title">자가진단 체크리스트</h2><div class="picks">' + cards + "</div></section>" +
+        '<div class="spacer"></div>' +
+        '<div class="dock"><p class="dock-info" id="pick-count" aria-live="polite">' + pickCountText() + "</p>" +
+        '<div class="err" id="err-pick" role="alert" style="justify-content:center"></div>' +
+        '<button type="button" class="btn btn-primary btn-lg btn-block" data-action="picks-next" data-testid="picks-next"><span>선택 완료</span>' + I.next + "</button>" +
+        '<div class="nav-row">' + backBtn("기본 정보", "to-info", "back") + "</div></div>";
+    },
+
+    intake: function () {
+      var f = formObj(), sections = visSections(), pages = intakePages(sections);
+      if (!f || !pages.length) return '<p class="lead">문진표를 불러오지 못했습니다.</p>';
+      if (state.sec >= pages.length) state.sec = pages.length - 1;
+      if (state.sec < 0) state.sec = 0;
+      var page = pages[state.sec], sec = page.section, n = pages.length, last = state.sec === n - 1;
+      var sectionNumber = sections.indexOf(sec) + 1;
+      var title = esc(sec.title) + (page.total > 1 ? ' <small class="page-number">(' + page.number + "/" + page.total + ")</small>" : "");
+      var nxt = -1; for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { nxt = i; break; }
+      var nextLabel = !last ? "다음 영역" : nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : "확인 화면으로";
+      return '<div class="q-top">' +
+        '<button type="button" class="btn btn-ghost" data-action="to-picks" data-testid="to-picks">' + I.back + "<span>작성할 것 선택</span></button></div>" +
+        '<div class="q-meta"><div class="q-cl"><p class="eyebrow">' + I.herb + "<span>" + esc(f.title) + "</span></p></div>" +
+        '<p class="q-count" aria-label="' + sections.length + "개 영역 중 " + sectionNumber + '번째">영역 <b>' + sectionNumber + "</b> / " + sections.length + "</p></div>" +
+        '<div class="progress" role="progressbar" aria-label="문진표 진행" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + (state.sec + 1) + '"><i style="width:' + ((state.sec + 1) / n * 100) + '%"></i></div>' +
+        '<h1 class="title sec-title" tabindex="-1" data-focus data-testid="page-' + esc(sec.id) + "-" + page.number + '">' + title + "</h1>" +
+        (state.sec === 0 && f.intro ? '<p class="intro card">' + I.info + "<span>" + questionHtml(f.intro) + "</span></p>" : "") +
+        '<p class="lead sec-lead">해당하는 것만 표시하세요. 모르면 비워 두셔도 됩니다.</p>' +
+        (sec.note && page.number === 1 ? '<p class="note-box">' + I.info + "<span>" + questionHtml(sec.note) + "</span></p>" : "") +
+        renderSectionItems(page.groups) +
+        '<div class="spacer"></div>' +
+        '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="sec-next" data-testid="sec-next"><span>' + esc(nextLabel) + "</span>" + I.next + "</button>" +
+        '<div class="nav-row">' + backBtn(state.sec > 0 ? "이전 영역" : "작성할 것 선택", "sec-prev", "sec-prev") + "</div></div>";
+    },
+
+    q: function () { return state.mode === "list" ? renderList() : renderSingle(); },
+
+    result: function () {
+      var id = curId(), c = BY_ID[id], L = levelInfo(id), a = ans(id);
+      var rows = [1, 2, 3].map(function (lv) {
+        var on = L.level === lv;
+        return '<div class="lvl-row' + (on ? " on lv" + lv : "") + '"><span class="rng">' + esc(D.LEVEL_LABELS[lv]) +
+          (on ? '<span class="me">' + I.check + " 내 결과</span>" : "") + "</span><span>" + esc(c.results[lv - 1]) + "</span></div>";
+      }).join("");
+      var checked = FLAT[id].filter(function (_, i) { return a[i] === true; });
+      var checkedHtml = checked.length ?
+        '<details class="checked-list card"><summary>' + I.chev + "체크한 항목 " + checked.length + "개 보기</summary><ul>" +
+        checked.map(function (it) { return "<li>" + I.check + "<span>" + esc(it.text) + "</span></li>"; }).join("") + "</ul></details>" : "";
+      var nxt = nextIncomplete(state.cur);
+      var nextLabel = nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : "결과 모아보기";
+      return '<div class="res-head"><p class="eyebrow" style="justify-content:center">' + CL_ICON[id] + esc(c.title) + (state.picks.length > 1 ? " (" + (state.cur + 1) + "/" + state.picks.length + ")" : "") + "</p>" +
+        '<div class="check-motion" id="m-check"></div>' +
+        '<h1 class="title" tabindex="-1" data-focus style="margin-top:.4rem">결과가 나왔어요</h1>' +
+        '<p class="score"><b>' + L.count + "</b><span>/ " + L.total + "개 해당</span></p></div>" +
+        verdictHtml(L) +
+        '<div class="levels card"><h3>판정 기준</h3>' + rows + "</div>" +
+        checkedHtml +
+        '<div class="spacer"></div>' +
+        '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="result-next" data-testid="result-next"><span>' + esc(nextLabel) + "</span>" + I.next + "</button>" +
+        '<div class="nav-row">' + backBtn("답 고치기", "result-edit", "result-edit") + "</div></div>";
+    },
+
+    summary: function () {
+      var p = state.patient;
+      var cards = state.picks.map(function (id) {
+        var c = BY_ID[id], L = levelInfo(id);
+        return '<section class="sum-card card"><div class="sum-card-head"><span class="pick-ico">' + CL_ICON[id] + "</span><h3>" + esc(c.title) + "</h3></div>" +
+          '<p class="sum-cnt"><b>' + L.count + "</b> / " + L.total + "개 해당</p>" + verdictHtml(L) +
+          '<button type="button" class="btn btn-ghost sum-edit" data-action="edit-cl" data-id="' + id + '" data-testid="edit-' + id + '">' + I.edit + "<span>답 고치기</span></button></section>";
+      }).join("");
+      var herbalCard = "";
+      var f = formObj();
+      if (state.herbal && f) {
+        var q = buildQuestionnaire(f), un = q.answers.length - q.answeredCount;
+        herbalCard = '<section class="sum-card card" data-testid="sum-herbal"><div class="sum-card-head"><span class="pick-ico">' + I.herb + "</span><h3>" + esc(f.title) + "</h3></div>" +
+          '<p class="sum-cnt"><b>' + q.answeredCount + "</b> / " + q.totalCount + "개 답함" + (un ? ' · <span class="unsure-tag">헷갈림 ' + un + "개</span>" : "") + "</p>" +
+          '<ul class="sec-sum">' + visSections().map(function (sc) {
+            var st = secStats(sc);
+            return '<li><span class="ss-t">' + esc(sc.title) + '</span><span class="ss-n">' + (st.answered || st.unsure ? "답 " + st.answered + (st.unsure ? " · 헷갈림 " + st.unsure : "") : "—") + "</span></li>";
+          }).join("") + "</ul>" +
+          '<button type="button" class="btn btn-ghost sum-edit" data-action="edit-herbal" data-testid="edit-herbal">' + I.edit + "<span>문진표 고치기</span></button></section>";
+      }
+      return '<h1 class="title" tabindex="-1" data-focus>마지막으로 확인해 주세요</h1>' +
+        '<p class="lead">내용이 맞으면 아래 <span class="nw">「제출하기」를</span> 눌러 주세요.</p>' +
+        '<section class="sum-patient card"><dl>' +
+        '<div class="sum-name"><dt>성함</dt><dd>' + esc(p.name.trim()) + "</dd></div>" +
+        "<div><dt>생년월일</dt><dd>" + (p.birth ? esc(p.birth) : '<span style="color:var(--ink-soft);font-weight:500">입력 안 함</span>') + "</dd></div>" +
+        "<div><dt>진료 구분</dt><dd>" + esc(p.visitType) + "</dd></div>" +
+        "<div><dt>성별</dt><dd>" + (p.sex ? esc(p.sex) : '<span style="color:var(--ink-soft);font-weight:500">입력 안 함</span>') + "</dd></div></dl>" +
+        '<button type="button" class="btn btn-ghost sum-edit" data-action="to-info" data-testid="edit-info">' + I.edit + "<span>정보 고치기</span></button></section>" +
+        herbalCard + cards +
+        '<div class="spacer"></div>' +
+        '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="submit" data-testid="submit"' + (state.submitting ? " disabled" : "") + "><span>제출하기</span>" + I.send + "</button>" +
+        '<p class="submit-note">제출하시면 결과가 원장님께 전달됩니다.</p>' +
+        '<div class="nav-row">' + backBtn("이전", "summary-back", "back") + "</div></div>";
+    },
+
+    saving: function () {
+      return '<section class="center" style="display:flex;flex-direction:column;flex:1" aria-busy="true">' +
+        '<div class="status-motion" id="m-saving"></div>' +
+        '<h1 class="title" tabindex="-1" data-focus>제출하고 있어요</h1>' +
+        '<p class="lead" role="status">잠시만 기다려 주세요. 화면을 닫지 말아 주세요.</p></section>';
+    },
+
+    done: function () {
+      var nm = state.patient.name.trim();
+      return '<section class="center" style="display:flex;flex-direction:column;flex:1">' +
+        '<div class="status-motion" id="m-success"></div>' +
+        '<h1 class="title" tabindex="-1" data-focus>제출되었습니다.<br>데스크에 말씀해 주세요.</h1>' +
+        '<p class="lead">' + (nm ? esc(nm) + "님, " : "") + "체크해 주셔서 감사합니다.</p>" +
+        '<p class="countdown" aria-live="off"><b id="done-sec">' + Math.round(DONE_MS / 1000) + "</b>초 후 처음 화면으로 돌아갑니다.</p>" +
+        '<button type="button" class="btn btn-primary btn-lg" data-action="restart" data-testid="restart"><span>처음으로</span></button></section>';
+    },
+
+    error: function () {
+      return '<section class="center" style="display:flex;flex-direction:column;flex:1">' +
+        '<div class="err-ico">' + I.alert + "</div>" +
+        '<h1 class="title" tabindex="-1" data-focus>제출하지 못했어요</h1>' +
+        (state.saveRejected ?
+          '<p class="lead" role="alert" data-testid="save-rejected">저장 중 문제가 생겼어요. 이 화면을 데스크에 보여 주세요.</p>' :
+          state.saveOffline ?
+          '<p class="lead" role="alert" data-testid="offline-msg"><b>인터넷 연결을 확인해 주세요.</b> 입력하신 내용은 그대로 있으니, 연결된 뒤 <span class="nw">「다시 시도」를</span> 눌러 주세요.</p>' :
+          '<p class="lead" role="alert">인터넷 연결이 잠시 불안정할 수 있어요. 입력하신 내용은 그대로 있으니 <span class="nw">「다시 시도」를</span> 눌러 주세요. 계속 안 되면 데스크에 말씀해 주세요.</p>') +
+        '<button type="button" class="btn btn-primary btn-lg" data-action="retry" data-testid="retry">' + I.retry + "<span>다시 시도</span></button>" +
+        (state.saveRejected ? '<p class="hint save-detail" data-testid="save-detail">' + esc(state.saveError) + "</p>" : "") +
+        '<button type="button" class="btn btn-ghost" data-action="to-summary" data-testid="back">' + I.back + "<span>확인 화면으로</span></button></section>";
+    }
+  };
+
+  RENDER.admin = function () {
+    var conf = apiConf(), mode = gasRun() ? "Apps Script 안에서 실행 중 (별도 설정 불필요)" : conf.apiUrl ? "API로 저장" + (conf.source === "admin" ? " (이 기기 설정)" : " (기본 설정)") : "데모 모드 (실제로 저장되지 않음)";
+    var standalone = clientApp() === "pwa";
+    var install = standalone ? '<p class="hint ok">이미 앱으로 실행 중입니다.</p>' :
+      (installEvt ? '<button type="button" class="btn btn-primary btn-block" data-action="admin-install" data-testid="admin-install">' + I.next + "<span>이 기기에 앱 설치하기</span></button>" : "") +
+      '<p class="hint" data-testid="admin-install-help">' + (isIOS() ?
+        "iPad/iPhone: Safari 아래(또는 위)의 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누른 뒤 <b>「홈 화면에 추가」</b>를 누르세요." :
+        "Android/PC: 브라우저 메뉴(⋮)에서 <b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 누르세요.") + "</p>";
+    return '<h1 class="title" tabindex="-1" data-focus>관리자 설정</h1>' +
+      '<p class="lead">환자분은 이 화면을 쓰지 않습니다. 저장 주소와 설치를 설정합니다.</p>' +
+      '<section class="form card"><p class="label">현재 저장 방식</p><p data-testid="admin-mode">' + esc(mode) + "</p></section>" +
+      '<section class="form card">' +
+      '<div class="field"><label class="label" for="a-url">API 주소 (Apps Script 웹앱 URL)</label>' +
+      '<input class="input" id="a-url" data-testid="admin-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(conf.source === "admin" ? conf.apiUrl : "") + '"></div>' +
+      '<div class="field"><label class="label" for="a-key">API 키</label>' +
+      '<input class="input" id="a-key" data-testid="admin-key" type="text" autocomplete="off" spellcheck="false" value="' + esc(conf.source === "admin" ? conf.apiKey : "") + '"></div>' +
+      '<div class="btn-row" style="margin-top:1rem">' +
+      '<button type="button" class="btn btn-primary" data-action="admin-save" data-testid="admin-save"><span>저장</span></button>' +
+      '<button type="button" class="btn btn-secondary" data-action="admin-test" data-testid="admin-test"><span>연결 테스트</span></button>' +
+      '<button type="button" class="btn btn-ghost" data-action="admin-clear" data-testid="admin-clear"><span>설정 지우기</span></button></div>' +
+      '<p class="hint" id="admin-result" data-testid="admin-result" role="status" aria-live="polite"></p></section>' +
+      '<section class="form card"><p class="label">앱 설치</p>' + install + "</section>" +
+      '<div class="spacer"></div>' +
+      '<div class="dock"><button type="button" class="btn btn-secondary btn-lg btn-block" data-action="admin-close" data-testid="admin-close"><span>닫고 처음 화면으로</span></button></div>';
+  };
+
+  var AFTER = {
+    start: function () { mountMotion("welcome", $("#m-welcome")); },
+    result: function () { mountMotion("check", $("#m-check")); },
+    saving: function () { mountMotion("saving", $("#m-saving")); },
+    done: function () {
+      mountMotion("success", $("#m-success"));
+      var end = Date.now() + DONE_MS;
+      timers.doneTick = setInterval(function () {
+        var el = document.getElementById("done-sec");
+        if (el) el.textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      }, 500);
+      timers.done = setTimeout(resetAll, DONE_MS);
+    }
+  };
+
+  function sexButtons() {
+    return '<div class="seg">' + ["여성", "남성"].map(function (v) {
+      return '<button type="button" class="seg-btn" data-action="sex" data-v="' + v + '" data-testid="sex-' + v + '" aria-pressed="' + (state.patient.sex === v) + '"><span class="ck">' + I.check + "</span><span>" + v + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function pickState(on) {
+    return '<span class="pick-state"><span class="pick-box">' + I.check + '</span><span class="pick-lbl">' + (on ? "선택됨" : "선택") + "</span></span>";
+  }
+
+  /* ---------- 문진표 영역 화면 ---------- */
+  var GROUP_TITLES = { pms: "생리 전후에 나타나는 증상" };
+  var INTAKE_PAGE_SIZE = 12;
+  function intakePages(sections) {
+    var pages = [];
+    (sections || visSections()).forEach(function (sec) {
+      var groups = [], grouped = new Map(), sectionPages = [];
+      visItems(sec).forEach(function (it) {
+        var key = it.group && it.group.replace(/^(row\d+):.*$/, "$1");
+        var group = key && grouped.get(key);
+        if (!group) {
+          group = { key: key, items: [] };
+          groups.push(group);
+          if (key) grouped.set(key, group);
+        }
+        group.items.push(it);
+      });
+      var page = [], count = 0;
+      groups.forEach(function (group) {
+        // 좌우 대비 행과 생리 전후 묶음은 한 페이지에 둔다.
+        if (count && count + group.items.length > INTAKE_PAGE_SIZE) {
+          sectionPages.push(page);
+          page = []; count = 0;
+        }
+        page.push(group);
+        count += group.items.length;
+      });
+      if (count < 4 && sectionPages.length) {
+        sectionPages[sectionPages.length - 1] = sectionPages[sectionPages.length - 1].concat(page);
+      } else sectionPages.push(page);
+      sectionPages.forEach(function (list, i) {
+        pages.push({ section: sec, groups: list, number: i + 1, total: sectionPages.length });
+      });
+    });
+    return pages;
+  }
+  function renderSectionItems(groups) {
+    var html = groups.map(function (group) {
+      var g = group.key;
+      if (g && /^row\d+$/.test(g)) {
+        // 본래 성격: 같은 행(rowN)의 왼쪽/오른쪽 성향을 한 카드에 나란히(휴대폰에서는 위아래)
+        var left = [], right = [], both = [];
+        var lead = group.items[0].groupLead;
+        group.items.forEach(function (it) {
+          var side = it.group.slice(g.length + 1);
+          (side === "left" ? left : side === "right" ? right : both).push(it);
+        });
+        var ri = function (it) { return renderItem(it, true); };
+        return '<div class="pair-row card">' + (lead ? '<p class="grp-title">' + questionHtml(lead) + "</p>" : "") + both.map(ri).join("") +
+          (left.length || right.length ? '<div class="pair-cols' + (lead ? " independent" : "") + '"><div class="pair-col">' + left.map(ri).join("") +
+          "</div>" + (lead ? "" : '<div class="pair-or" aria-hidden="true">또는</div>') + '<div class="pair-col">' + right.map(ri).join("") + "</div></div>" : "") + "</div>";
+      }
+      if (!g) return renderItem(group.items[0]);
+      return '<div class="grp">' + (GROUP_TITLES[g] ? '<p class="grp-title">' + esc(GROUP_TITLES[g]) + "</p>" : "") +
+        group.items.map(function (it) { return renderItem(it); }).join("") + "</div>";
+    }).join("");
+    return '<div class="items">' + html + "</div>";
+  }
+  function optButtons(id, part, options, value, multi) {
+    var key = part ? id + "-" + part : id;
+    return '<div class="opts-grid" role="group">' + options.map(function (o, i) {
+      var on = multi ? (Array.isArray(value) && value.indexOf(o) >= 0) : value === o;
+      return '<button type="button" class="opt" data-action="i-opt" data-item="' + esc(id) + '"' + (part ? ' data-part="' + esc(part) + '"' : "") + ' data-i="' + i + '" data-testid="opt-' + esc(key) + "-" + i + '" aria-pressed="' + on + '">' +
+        '<span class="ck">' + I.check + "</span><span>" + questionHtml(o) + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function numericValue(raw) {
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw.trim()) ? Number(raw) : NaN;
+  }
+  function numericError(raw, def) {
+    if (!raw.trim()) return "";
+    var n = numericValue(raw);
+    if (isNaN(n)) return "숫자로 적어 주세요.";
+    if (n < def.min || n > def.max) return def.min + "~" + def.max + " 사이로 적어 주세요.";
+    return "";
+  }
+  function numberCtl(id, part, def, v, label) {
+    var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
+    var a = state.intake[id], errorId = "num-error-" + key;
+    var raw = a && a.raw && a.raw[part || "value"];
+    var text = raw !== undefined ? raw : (typeof v === "number" ? String(v) : "");
+    var error = numericError(text, def);
+    return '<div class="num-row">' +
+      '<button type="button" class="btn btn-secondary num-btn" data-action="i-step" data-d="-1" data-item="' + esc(id) + '"' + pa + ' data-testid="num-minus-' + esc(key) + '" aria-label="줄이기">' + I.minus + "</button>" +
+      '<input class="input num" type="text" inputmode="decimal" autocomplete="off" data-num="' + esc(id) + '"' + pa + ' data-testid="item-' + esc(key) + '" value="' + esc(text) + '" aria-label="' + esc(label) + '" aria-describedby="' + esc(errorId) + '" aria-invalid="' + !!error + '">' +
+      (def.unit ? '<span class="unit">' + esc(def.unit) + "</span>" : "") +
+      '<button type="button" class="btn btn-secondary num-btn" data-action="i-step" data-d="1" data-item="' + esc(id) + '"' + pa + ' data-testid="num-plus-' + esc(key) + '" aria-label="늘리기">' + I.plus + "</button></div>" +
+      '<p class="hint num-error" id="' + esc(errorId) + '" aria-live="polite">' + esc(error) + "</p>";
+  }
+  function timeCtl(id, part, v, label) {
+    var key = part ? id + "-" + part : id, opts = '<option value="">선택 안 함</option>';
+    for (var h = 0; h < 24; h++) opts += '<option value="' + h + '"' + (v === h ? " selected" : "") + ">" + h + "시 (" + (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시)</option>";
+    return '<select class="input sel" data-time="' + esc(id) + '"' + (part ? ' data-part="' + esc(part) + '"' : "") + ' data-testid="item-' + esc(key) + '" aria-label="' + esc(label) + '">' + opts + "</select>";
+  }
+  function textCtl(id, part, def, v, label) {
+    var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
+    var ph = def.hint ? ' placeholder="' + esc(def.hint) + '"' : "";
+    var aria = ' aria-label="' + esc(label) + '"';
+    return def.multiline ?
+      '<textarea class="input area" rows="3" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="1000">' + esc(v || "") + "</textarea>" :
+      '<input class="input" type="text" autocomplete="off" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="300" value="' + esc(v || "") + '">';
+  }
+  function renderItem(it, compact) {
+    if (it.type === "note") return '<p class="it-note">' + I.info + "<span>" + questionHtml(it.label) + "</span></p>";
+    var a = state.intake[it.id] || {}, v = a.v, answered = itemAnswered(it, a);
+    var body = "", head = "";
+    if (it.type === "check") {
+      body = '<button type="button" class="it-check" role="checkbox" data-action="i-check" data-item="' + esc(it.id) + '" data-testid="item-' + esc(it.id) + '" aria-checked="' + (v === true) + '">' +
+        '<span class="tick">' + I.check + '</span><span class="it-check-t">' + questionHtml(it.label) + "</span></button>";
+    } else {
+      head = '<p class="it-q">' + questionHtml(it.label) + "</p>";
+      if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi");
+      else if (it.type === "number") body = numberCtl(it.id, null, it, v, it.label);
+      else if (it.type === "time") body = timeCtl(it.id, null, v, it.label);
+      else if (it.type === "text") body = textCtl(it.id, null, it, v, it.label);
+      else if (it.type === "compound") {
+        var cv = v || {};
+        body = '<div class="parts">' + (it.parts || []).map(function (p) {
+          var label = it.label + " " + (p.label || p.unit || "");
+          var ctl = p.type === "number" ? numberCtl(it.id, p.id, p, cv[p.id], label) : p.type === "time" ? timeCtl(it.id, p.id, cv[p.id], label) :
+            p.type === "single" || p.type === "multi" ? optButtons(it.id, p.id, p.options || [], cv[p.id], p.type === "multi") : textCtl(it.id, p.id, p, cv[p.id], label);
+          return '<div class="part">' + (p.label ? '<span class="part-lbl">' + esc(p.label) + "</span>" : "") + ctl + "</div>";
+        }).join("") + "</div>";
+      }
+    }
+    var hint = (it.hint && it.type !== "text" ? '<p class="hint it-hint">' + questionHtml(it.hint) + "</p>" : "") +
+      (it.note ? '<p class="note-box">' + I.info + "<span>" + questionHtml(it.note) + "</span></p>" : "");
+    var fu = it.followUp && answered ? '<div class="fu"><label class="part-lbl" for="fu-' + esc(it.id) + '">' + esc(it.followUp.label || "") + "</label>" +
+      '<input class="input" id="fu-' + esc(it.id) + '" type="text" autocomplete="off" maxlength="200" data-fu="' + esc(it.id) + '" data-testid="fu-' + esc(it.id) + '" value="' + esc(a.f || "") + '"></div>' : "";
+    var uns = hasUnsure(it) ? '<div class="unsure-row"><button type="button" class="unsure-btn" data-action="i-unsure" data-item="' + esc(it.id) + '" data-testid="unsure-' + esc(it.id) + '" aria-pressed="' + !!a.u + '">' +
+      '<span class="q">?</span><span>헷갈려요</span></button></div>' : "";
+    var st = answered ? " is-on" : a.u && hasUnsure(it) ? " is-unsure" : "";
+    return '<div class="it-card' + (compact ? " compact" : " card") + st + '" data-card="' + esc(it.id) + '">' + head + hint + body + fu + uns + "</div>";
+  }
+  function itemById(id) {
+    var f = formObj(); if (!f) return null;
+    for (var i = 0; i < f.sections.length; i++) for (var j = 0; j < f.sections[i].items.length; j++) if (f.sections[i].items[j].id === id) return f.sections[i].items[j];
+    return null;
+  }
+  function refreshCard(id) {
+    var it = itemById(id), old = screenEl.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    if (!it || !old) return;
+    if (hasDependents(id)) {
+      var tid = document.activeElement && document.activeElement.getAttribute("data-testid");
+      go("intake", { keepScroll: true, noFocus: true });
+      var body = screenEl.querySelector(".screen-body"); if (body) body.classList.remove("enter");
+      if (tid) { var fe = screenEl.querySelector('[data-testid="' + tid + '"]'); if (fe) try { fe.focus({ preventScroll: true }); } catch (e) {} }
+      return;
+    }
+    var focusedTid = document.activeElement && old.contains(document.activeElement) ? document.activeElement.getAttribute("data-testid") : null;
+    var wrap = document.createElement("div"); wrap.innerHTML = renderItem(it, old.classList.contains("compact"));
+    var nu = wrap.firstChild; old.parentNode.replaceChild(nu, old);
+    if (focusedTid) { var f = nu.querySelector('[data-testid="' + focusedTid + '"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function hasDependents(id) {
+    var f = formObj(); if (!f) return false;
+    return f.sections.some(function (sc) { return sc.items.some(function (x) { return x.dependsOn === id || (x.showIf && x.showIf.field === id); }); });
+  }
+  function ia(id) { return state.intake[id] || (state.intake[id] = {}); }
+  function startIntake(atEnd) { state.sec = atEnd ? Math.max(0, intakePages().length - 1) : 0; go("intake"); }
+  function afterIntake() {
+    var idx = -1;
+    for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { idx = i; break; }
+    if (idx >= 0) startQuestions(idx); else go("summary");
+  }
+  function stepDecimals(step) { var s = String(step); return s.indexOf(".") >= 0 ? s.length - s.indexOf(".") - 1 : 0; }
+
+  function verdictHtml(L) {
+    var ico = L.level === 0 ? I.info : L.level === 3 ? I.alert : I.check;
+    return '<div class="verdict lv' + L.level + '"><span class="badge">' + ico + esc(L.label) + "</span><p>" + esc(L.text) + "</p></div>";
+  }
+  function birthHint(b) {
+    if (/^\d{6}$/.test(b) && validBirth(b)) return '<span class="hint ok">✓ ' + b.slice(0, 2) + "년 " + (+b.slice(2, 4)) + "월 " + (+b.slice(4, 6)) + "일생</span>";
+    return "예: 1956년 3월 12일생 → <b>560312</b>";
+  }
+  function validBirth(b) { var m = +b.slice(2, 4), d = +b.slice(4, 6); return m >= 1 && m <= 12 && d >= 1 && d <= 31; }
+  function pickCountText() { var n = state.picks.length + (state.herbal ? 1 : 0); return n ? "<b>" + n + "개</b> 선택했어요" : "하나 이상 골라 주세요"; }
+
+  function clHeader(id) {
+    var c = BY_ID[id];
+    return '<div class="q-cl"><p class="eyebrow">' + CL_ICON[id] + "<span>" + esc(c.title) +
+      (state.picks.length > 1 ? ' <small class="q-of">(' + (state.cur + 1) + "/" + state.picks.length + ")</small>" : "") + "</span></p></div>";
+  }
+
+  function renderSingle() {
+    var id = curId(), items = FLAT[id], it = items[state.qi], a = ans(id), v = a[state.qi], n = items.length;
+    var prevLabel = state.qi > 0 ? "이전 문항" : state.cur > 0 ? "이전 결과" : "체크리스트 선택";
+    return '<div class="q-top">' +
+      '<button type="button" class="btn btn-ghost" data-action="to-picks" data-testid="to-picks">' + I.back + "<span>체크리스트 선택</span></button>" +
+      '<button type="button" class="btn chip" data-action="mode" data-testid="mode-toggle">' + I.list + "<span>목록 보기</span></button></div>" +
+      '<div class="q-meta">' + clHeader(id) + '<p class="q-count" aria-label="' + n + "문항 중 " + (state.qi + 1) + '번째"><b>' + (state.qi + 1) + "</b> / " + n + "</p></div>" +
+      '<div class="progress" role="progressbar" aria-label="진행" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + (state.qi + 1) + '"><i style="width:' + ((state.qi + 1) / n * 100) + '%"></i></div>' +
+      '<section class="q-card card" id="q-card">' +
+      (it.section ? '<p class="q-section">' + esc(it.section) + "</p>" : "") +
+        '<h1 class="q-text" tabindex="-1" data-focus><span class="q-no">' + it.no + ".</span>" + questionHtml(it.text) + "</h1></section>" +
+      '<div class="dock"><div class="answers" role="group" aria-label="답변">' +
+      '<button type="button" class="btn answer yes" data-action="answer" data-v="1" data-testid="answer-yes" aria-pressed="' + (v === true) + '"><span class="ico">' + I.check + "</span><span>예, 해당돼요</span></button>" +
+      '<button type="button" class="btn answer no" data-action="answer" data-v="0" data-testid="answer-no" aria-pressed="' + (v === false) + '"><span class="ico">' + I.x + "</span><span>아니요</span></button></div>" +
+      '<div class="nav-row">' + backBtn(prevLabel, "prev", "prev") +
+      (v !== null ? '<button type="button" class="btn btn-ghost" data-action="next" data-testid="next"><span>' + (state.qi < n - 1 ? "다음 문항" : "결과 보기") + "</span>" + I.next + "</button>" : "") +
+      "</div></div>";
+  }
+
+  function renderList() {
+    var id = curId(), a = ans(id), html = "", lastSec;
+    FLAT[id].forEach(function (it, i) {
+      if (it.section && it.section !== lastSec) { html += '<div class="list-sec">' + esc(it.section) + "</div>"; lastSec = it.section; }
+      html += '<button type="button" class="list-item" role="checkbox" data-action="toggle" data-i="' + i + '" data-testid="list-item-' + it.no + '" aria-checked="' + (a[i] === true) + '">' +
+        '<span class="tick">' + I.check + '</span><span class="txt"><span class="no">' + it.no + ".</span> " + questionHtml(it.text) + "</span></button>";
+    });
+    var prevLabel = state.cur > 0 ? "이전 결과" : "체크리스트 선택";
+    return '<div class="q-top">' + backBtn(prevLabel, "prev", "prev") +
+      '<button type="button" class="btn chip" data-action="mode" data-testid="mode-toggle">' + I.single + "<span>한 문항씩</span></button></div>" +
+      '<div class="q-meta">' + clHeader(id) + "</div>" +
+      '<h1 class="title" tabindex="-1" data-focus style="margin-top:.5rem;font-size:1.15rem">해당하는 항목을 모두 눌러 체크해 주세요.</h1>' +
+      '<p class="lead" style="font-size:.9rem">해당하지 않는 항목은 그냥 두시면 됩니다.</p>' +
+      '<div class="list card">' + html + "</div>" +
+      '<div class="dock dock-row"><p class="dock-info" aria-live="polite">체크<br><b id="list-count">' + countOf(id) + "</b> / " + a.length + "</p>" +
+      '<button type="button" class="btn btn-primary btn-lg" data-action="list-done" data-testid="list-done"><span>결과 보기</span>' + I.next + "</button></div>";
+  }
+
+  function rerenderQuestion() {
+    // 문항 전환: 화면 전체 재진입 대신 짧은 슬라이드
+    go("q", { noAnim: true });
+    var body = screenEl.querySelector(".screen-body");
+    if (body) body.classList.remove("enter");
+    var card = $("#q-card");
+    if (card && !reduced()) card.classList.add("q-swap");
+    // 큰 글씨·작은 화면에서 답 버튼까지 스크롤했더라도 다음 문항은 처음부터 보이게
+    if (window.scrollY > 0 || document.documentElement.scrollTop > 0) window.scrollTo(0, 0);
+  }
+
+  function nextIncomplete(from) {
+    for (var i = from + 1; i < state.picks.length; i++) if (!isComplete(state.picks[i])) return i;
+    for (var j = 0; j < state.picks.length; j++) if (j !== from && !isComplete(state.picks[j])) return j;
+    return -1;
+  }
+
+  /* ---------- 동작 ---------- */
+  function startQuestions(idx, atEnd) {
+    state.cur = idx;
+    var id = curId();
+    state.qi = atEnd ? FLAT[id].length - 1 : (isComplete(id) ? 0 : firstNull(id));
+    go("q");
+  }
+
+  function validateInfo() {
+    var p = state.patient, ok = true, first = null;
+    function set(id, msg, inputId) {
+      var el = document.getElementById(id);
+      if (el) el.innerHTML = msg ? I.alert + "<span>" + esc(msg) + "</span>" : "";
+      if (inputId) { var inp = document.getElementById(inputId); if (inp) inp.setAttribute("aria-invalid", msg ? "true" : "false"); }
+      if (msg) { ok = false; if (!first) first = inputId ? document.getElementById(inputId) : screenEl.querySelector(".seg-btn"); }
+    }
+    p.name = p.name.replace(/\s+/g, " ");
+    set("err-name", p.name.trim() ? "" : "성함을 입력해 주세요.", "f-name");
+    var b = p.birth;
+    set("err-birth", !b ? "" : !/^\d{6}$/.test(b) ? "생년월일은 숫자 6자리로 입력해 주세요. (예: 560312)" : !validBirth(b) ? "월(01~12)과 일(01~31)을 다시 확인해 주세요." : "", "f-birth");
+    set("err-visit", p.visitType ? "" : "초진 또는 재진을 선택해 주세요.");
+    if (first) { try { first.focus(); } catch (e) {} first.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); }
+    return ok;
+  }
+
+  function answer(v) {
+    if (answerLock) return;
+    var id = curId(), a = ans(id);
+    a[state.qi] = v;
+    answerLock = true;
+    Array.prototype.forEach.call(screenEl.querySelectorAll(".answer"), function (b) {
+      b.setAttribute("aria-pressed", (b.getAttribute("data-v") === "1") === v ? "true" : "false");
+    });
+    timers.advance = setTimeout(function () { answerLock = false; advance(); }, reduced() ? 120 : 380);
+  }
+  function advance() {
+    var n = FLAT[curId()].length;
+    if (state.qi < n - 1) { state.qi++; rerenderQuestion(); }
+    else go("result");
+  }
+  function prev() {
+    if (state.mode === "single" && state.qi > 0) { state.qi--; rerenderQuestion(); return; }
+    if (state.cur > 0) { state.cur--; go("result"); return; }
+    if (state.herbal && formObj()) { startIntake(true); return; }
+    go("pick");
+  }
+
+  var submitInFlight = false;
+  var lastAttempt = null;
+  function submit() {
+    if (submitInFlight) return;
+    submitInFlight = true;
+    state.submitting = true;
+    var content = submissionContent(), sig = JSON.stringify(content);
+    // 환자 정보나 응답이 달라질 때만 새 제출을 만든다. 같은 내용은 첫 요청을 그대로 재전송한다.
+    if (!lastAttempt || sig !== lastAttempt.sig) {
+      lastAttempt = {
+        sig: sig,
+        payload: Object.assign({
+          schema: "intake-submission/v2",
+          id: uuid(),
+          submittedAt: kstISO(new Date())
+        }, content, {
+          client: { mode: state.mode, fontScale: fontScale, userAgent: navigator.userAgent || "", app: clientApp() }
+        })
+      };
+    }
+    var payload = lastAttempt.payload;
+    var myGen = gen, t0 = Date.now();
+    go("saving");
+    function finish(fn) {
+      var wait = Math.max(0, 900 - (Date.now() - t0));
+      setTimeout(function () {
+        submitInFlight = false; state.submitting = false;
+        if (myGen !== gen) return;
+        fn();
+      }, wait);
+    }
+    var p;
+    try { p = Saver.submit(payload); } catch (e) { p = Promise.reject(e); }
+    p.then(function (res) {
+      finish(function () { state.saveResult = res; state.saveError = null; state.saveOffline = false; state.saveRejected = false; go("done"); });
+    }, function (err) {
+      if (window.console) console.warn("저장 실패:", err);
+      finish(function () {
+        state.saveError = String((err && err.message) || err);
+        state.saveOffline = !!(err && err.offline) || navigator.onLine === false;
+        state.saveRejected = !!(err && err.saveRejected);
+        go("error");
+      });
+    });
+  }
+
+  function confirmHome() {
+    if (!isDirty()) { resetAll(); return; }
+    openModal({
+      icon: I.alert,
+      title: "처음 화면으로 갈까요?",
+      msg: "지금까지 입력하신 내용이 모두 지워져요.",
+      actions: [
+        { label: "아니요, 계속할게요", cls: "btn-primary", testid: "confirm-no", fn: closeModal },
+        { label: "네, 처음으로", cls: "btn-secondary", testid: "confirm-yes", fn: function () { closeModal(); resetAll(); } }
+      ]
+    });
+  }
+
+  function resetAll() {
+    gen++;
+    closeModal(true);
+    clearTimeout(timers.advance); clearTimeout(timers.done); clearInterval(timers.doneTick);
+    submitInFlight = false;
+    lastAttempt = null;
+    try { delete window.__lastPayload; } catch (e) { window.__lastPayload = undefined; }
+    Object.keys(state).forEach(function (k) { delete state[k]; });
+    var f = freshState();
+    Object.keys(f).forEach(function (k) { state[k] = f[k]; });
+    go("start");
+  }
+
+  var ACTIONS = {
+    start: function () { go("info"); },
+    home: confirmHome,
+    restart: resetAll,
+    visit: function (el) {
+      state.patient.visitType = el.getAttribute("data-v");
+      Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="visit"]'), function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); });
+      var e = document.getElementById("err-visit"); if (e) e.innerHTML = "";
+    },
+    "info-next": function () { if (validateInfo()) go("pick"); },
+    "to-info": function () { go("info"); },
+    pick: function (el) {
+      var id = el.getAttribute("data-id"), i = state.picks.indexOf(id);
+      if (i >= 0) state.picks.splice(i, 1); else state.picks.push(id);
+      state.picks.sort(function (x, y) { return CL.indexOf(BY_ID[x]) - CL.indexOf(BY_ID[y]); });
+      var on = i < 0;
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+      el.querySelector(".pick-lbl").textContent = on ? "선택됨" : "선택";
+      document.getElementById("pick-count").innerHTML = pickCountText();
+      var e = document.getElementById("err-pick"); if (e) e.innerHTML = "";
+    },
+    "pick-herbal": function () {
+      state.herbal = !state.herbal;
+      go("pick", { keepScroll: true, noFocus: true });
+      var b = $('[data-testid="pick-herbal"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
+    },
+    sex: function (el) {
+      var v = el.getAttribute("data-v");
+      state.patient.sex = state.patient.sex === v ? "" : v;
+      if (state.screen === "pick") {
+        // 선택 즉시 안내 상자를 닫지 않고 상태만 표시(다시 누르면 해제 가능)
+        $("#herbal-count").textContent = herbalCountText();
+        var e0 = document.getElementById("err-pick"); if (e0) e0.innerHTML = "";
+      }
+      Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="sex"]'), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-v") === state.patient.sex ? "true" : "false"); });
+    },
+    "picks-next": function () {
+      if (!state.picks.length && !state.herbal) {
+        document.getElementById("err-pick").innerHTML = I.alert + "<span>작성할 것을 하나 이상 골라 주세요.</span>";
+        return;
+      }
+      if (state.herbal && !state.patient.sex) {
+        document.getElementById("err-pick").innerHTML = I.alert + "<span>문진표를 작성하시려면 성별을 골라 주세요.</span>";
+        var sn = document.getElementById("sex-need");
+        if (sn) { sn.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); var sb = sn.querySelector("button"); if (sb) try { sb.focus({ preventScroll: true }); } catch (e) {} }
+        return;
+      }
+      state.picks.forEach(ans);
+      if (state.herbal && formObj()) { startIntake(false); return; }
+      var idx = -1;
+      for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { idx = i; break; }
+      if (idx < 0) go("summary"); else startQuestions(idx);
+    },
+    "to-picks": function () { go("pick"); },
+    answer: function (el) { answer(el.getAttribute("data-v") === "1"); },
+    next: function () { if (!answerLock) advance(); },
+    prev: prev,
+    mode: function () {
+      var id = curId();
+      if (state.mode === "single") state.mode = "list";
+      else { state.mode = "single"; state.qi = isComplete(id) ? Math.min(state.qi, FLAT[id].length - 1) : firstNull(id); }
+      go("q");
+    },
+    toggle: function (el) {
+      var i = +el.getAttribute("data-i"), a = ans(curId());
+      a[i] = a[i] !== true;
+      el.setAttribute("aria-checked", a[i] ? "true" : "false");
+      document.getElementById("list-count").textContent = countOf(curId());
+    },
+    "list-done": function () {
+      var a = ans(curId());
+      for (var i = 0; i < a.length; i++) if (a[i] === null) a[i] = false;
+      go("result");
+    },
+    "result-next": function () {
+      var nxt = nextIncomplete(state.cur);
+      if (nxt >= 0) startQuestions(nxt); else go("summary");
+    },
+    "result-edit": function () { startQuestions(state.cur, true); },
+    "summary-back": function () {
+      if (state.picks.length) { state.cur = state.picks.length - 1; go("result"); }
+      else if (state.herbal) startIntake(true);
+      else go("pick");
+    },
+    "edit-herbal": function () { startIntake(false); },
+    "sec-next": function () {
+      var invalid = $('[data-num][aria-invalid="true"]');
+      if (invalid) { invalid.focus(); invalid.scrollIntoView({ block: "center" }); return; }
+      if (state.sec < intakePages().length - 1) { state.sec++; go("intake"); return; }
+      if (buildQuestionnaire(formObj()).answers.length) { afterIntake(); return; }
+      openModal({
+        icon: I.alert,
+        title: "문진표에 아무것도 표시하지 않으셨어요. 그대로 넘어갈까요?",
+        actions: [
+          { label: "문진표로 돌아가기", cls: "btn-secondary", testid: "empty-intake-return", fn: function () { closeModal(); } },
+          { label: "그대로 진행", cls: "btn-primary", testid: "empty-intake-proceed", fn: function () { closeModal(true); afterIntake(); } }
+        ]
+      });
+    },
+    "sec-prev": function () { if (state.sec > 0) { state.sec--; go("intake"); } else go("pick"); },
+    "i-check": function (el) {
+      var id = el.getAttribute("data-item"), a = ia(id);
+      if (a.v === true) delete a.v; else { a.v = true; a.u = false; }
+      refreshCard(id);
+    },
+    "i-opt": function (el) {
+      var id = el.getAttribute("data-item"), part = el.getAttribute("data-part"), it = itemById(id); if (!it) return;
+      var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it; if (!def) return;
+      var o = def.options[+el.getAttribute("data-i")], a = ia(id), cur;
+      if (part) { a.v = a.v && typeof a.v === "object" ? a.v : {}; cur = a.v[part]; } else cur = a.v;
+      var nv;
+      if (def.type === "multi") {
+        var arr = Array.isArray(cur) ? cur.slice() : [], k = arr.indexOf(o);
+        if (k >= 0) arr.splice(k, 1); else arr.push(o);
+        nv = def.options.filter(function (x) { return arr.indexOf(x) >= 0; });
+      } else nv = cur === o ? undefined : o;
+      if (part) { if (nv === undefined) delete a.v[part]; else a.v[part] = nv; } else if (nv === undefined) delete a.v; else a.v = nv;
+      if (itemAnswered(it, a)) a.u = false;
+      refreshCard(id);
+    },
+    "i-unsure": function (el) {
+      var id = el.getAttribute("data-item"), it = itemById(id);
+      if (!it || !hasUnsure(it)) return;
+      var a = ia(id);
+      a.u = !a.u;
+      if (a.u) delete a.v;
+      refreshCard(id);
+    },
+    "i-step": function (el) {
+      var id = el.getAttribute("data-item"), part = el.getAttribute("data-part"), it = itemById(id); if (!it) return;
+      var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it; if (!def) return;
+      var step = +def.step || 1, min = def.min != null ? +def.min : 0, max = def.max != null ? +def.max : 9999;
+      var inp = el.parentNode.querySelector("input"), cur = numericValue(inp.value), dir = +el.getAttribute("data-d");
+      var nv = isFinite(cur) ? cur + step * dir : (dir > 0 ? Math.max(min, step) : min);
+      nv = Math.min(max, Math.max(min, +nv.toFixed(stepDecimals(step))));
+      inp.value = nv;
+      intakeInput(inp);
+    },
+    "admin-save": function () {
+      var url = document.getElementById("a-url").value.trim(), key = document.getElementById("a-key").value.trim(), r = document.getElementById("admin-result");
+      if (url && !/^https?:\/\//.test(url)) { r.textContent = "주소는 https:// 로 시작해야 합니다."; return; }
+      try {
+        if (url) localStorage.setItem(API_KEY_STORE, JSON.stringify({ apiUrl: url, apiKey: key }));
+        else localStorage.removeItem(API_KEY_STORE);
+        r.textContent = url ? "저장했습니다. 「연결 테스트」로 확인해 보세요." : "API 설정을 지웠습니다.";
+      } catch (e) { r.textContent = "이 기기에 저장하지 못했습니다."; }
+      var m = $('[data-testid="admin-mode"]'); if (m) { var keep = r.textContent; go("admin", { keepScroll: true, noFocus: true }); document.getElementById("admin-result").textContent = keep; }
+    },
+    "admin-clear": function () {
+      try { localStorage.removeItem(API_KEY_STORE); } catch (e) {}
+      go("admin", { keepScroll: true, noFocus: true });
+      document.getElementById("admin-result").textContent = "API 설정을 지웠습니다.";
+    },
+    "admin-test": function () {
+      var r = document.getElementById("admin-result");
+      if (gasRun()) { r.textContent = "Apps Script 안에서 실행 중이라 별도 설정 없이 저장됩니다."; return; }
+      var url = document.getElementById("a-url").value.trim(), conf = apiConf();
+      if (!url && !conf.apiUrl) { r.textContent = "API 주소를 먼저 입력하고 저장해 주세요."; return; }
+      if (url && url !== conf.apiUrl) { r.textContent = "먼저 「저장」을 눌러 주세요."; return; }
+      r.textContent = "연결하는 중…";
+      postApi({ key: conf.apiKey, ping: true }, 15000).then(function (res) {
+        if (res && res.ok && res.pong) r.textContent = "연결 성공" + (res.folder ? " · 저장 폴더: " + res.folder : "");
+        else r.textContent = "연결 실패: " + ((res && res.error) || "알 수 없는 응답");
+      }, function (err) { r.textContent = "연결 실패: " + ((err && err.message) || err); });
+    },
+    "admin-install": function () {
+      if (!installEvt) return;
+      var ev = installEvt; installEvt = null;
+      try { ev.prompt(); (ev.userChoice || Promise.resolve()).then(function () { if (state.screen === "admin") go("admin", { keepScroll: true, noFocus: true }); }); } catch (e) {}
+    },
+    "admin-close": function () { resetAll(); },
+    "edit-cl": function (el) { state.cur = state.picks.indexOf(el.getAttribute("data-id")); state.qi = 0; go("q"); },
+    submit: submit,
+    retry: submit,
+    "to-summary": function () { go("summary"); }
+  };
+
+  /* ---------- 시스템 탐색 (안드로이드 back/스와이프) ----------
+   * 화면 단계가 바뀔 때 탐색 위치만 기록한다. 뒤로 가기는 앱 안에서
+   * 한 단계 이동하고, 앞으로 가기는 과거 화면이나 제출을 다시 실행하지 않는다.
+   * Apps Script(HtmlService iframe)에서는 google.script.history를 사용한다. */
+  var Hist = (function () {
+    var gs = window.google && window.google.script && window.google.script.history;
+    var historyId = uuid(), currentIndex = 0, lastIndex = 0;
+    // 긴 검사에서도 브라우저의 히스토리 상한으로 첫 기록이 밀려나지 않게 한다.
+    var maxDepth = 32;
+    var depth = 0, handling = false, view = "";
+    function push() {
+      try {
+        var entry = { ckl: historyId, step: ++lastIndex, depth: depth + 1 };
+        if (gs) gs.push(entry, {}, "");
+        else history.pushState(entry, "");
+        currentIndex = entry.step;
+        depth = entry.depth;
+      } catch (e) {}
+    }
+    function sync() {
+      var key = state.screen;
+      if (key === "intake") key += "/" + state.sec;
+      if (key === "q") key += "/" + curId() + "/" + state.mode + "/" + state.qi;
+      if (!handling && state.screen !== "start" && depth < maxDepth && (key !== view || depth === 0)) push();
+      view = key;
+    }
+    function onChange(e) {
+      var entry = e.state;
+      var ours = entry && entry.ckl === historyId;
+      var index = ours ? entry.step : 0;
+      if (index === currentIndex) return;
+      var back = index < currentIndex;
+      currentIndex = index;
+      depth = ours ? entry.depth : 0;
+      if (!back) return;
+      if (state.screen === "start") {
+        if (!gs && depth) history.go(-depth);
+        return;
+      }
+      handling = true;
+      try { systemBack(); } finally { handling = false; }
+      // 첫 기록까지 돌아왔는데 아직 작성 중이면 브라우저가 페이지를 떠나지 않도록 보호한다.
+      if (state.screen !== "start" && !depth) push();
+    }
+    try {
+      if (gs && gs.setChangeHandler) gs.setChangeHandler(onChange);
+      else {
+        history.scrollRestoration = "manual";
+        window.addEventListener("popstate", onChange);
+      }
+    } catch (e) {}
+    return { sync: sync };
+  })();
+
+  function systemBack() {
+    if (!modal.hidden) { if (modalActions[0]) modalActions[0].fn(); return; } // 모달은 '계속' 쪽으로 닫기
+    switch (state.screen) {
+      case "info": confirmHome(); break;
+      case "pick": go("info"); break;
+      case "intake": ACTIONS["sec-prev"](); break;
+      case "admin": resetAll(); break;
+      case "q": prev(); break;
+      case "result": startQuestions(state.cur, true); break;
+      case "summary": ACTIONS["summary-back"](); break;
+      case "error": go("summary"); break;
+      case "done": resetAll(); break;
+      default: break; // start: 앱을 떠남, saving: 무시
+    }
+  }
+
+  window.addEventListener("beforeunload", function (e) {
+    var submitted = state.screen === "done" || state.screen === "saving";
+    if (!submitted && isDirty()) { e.preventDefault(); e.returnValue = ""; return ""; }
+  });
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener("click", function (e) {
+    var fb = e.target.closest ? e.target.closest("[data-font-set]") : null;
+    if (fb) { setFont(fb.getAttribute("data-font-set")); return; }
+    var el = e.target.closest ? e.target.closest("[data-action]") : null;
+    if (!el || el.disabled) return;
+    if (el.closest("#modal")) return;
+    var fn = ACTIONS[el.getAttribute("data-action")];
+    if (fn) { e.preventDefault(); fn(el); }
+  });
+
+  screenEl.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.id === "f-name") {
+      state.patient.name = t.value.slice(0, 30);
+      if (t.value.trim()) { document.getElementById("err-name").innerHTML = ""; t.setAttribute("aria-invalid", "false"); }
+    } else if (t.id === "f-birth") {
+      var v = t.value.replace(/\D/g, "").slice(0, 6);
+      if (v !== t.value) t.value = v;
+      state.patient.birth = v;
+      document.getElementById("hint-birth").innerHTML = birthHint(v);
+      if (!v || (v.length === 6 && validBirth(v))) { document.getElementById("err-birth").innerHTML = ""; t.setAttribute("aria-invalid", "false"); }
+    }
+  });
+  function intakeInput(t) {
+    var id, part, it, a, card;
+    if ((id = t.getAttribute("data-text"))) {
+      part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
+      if (part) { a.v = a.v && typeof a.v === "object" ? a.v : {}; a.v[part] = t.value; } else a.v = t.value;
+    } else if ((id = t.getAttribute("data-num"))) {
+      part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
+      var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it;
+      var error = numericError(t.value, def), rawKey = part || "value";
+      var n = error || !t.value.trim() ? undefined : numericValue(t.value);
+      if (error) (a.raw || (a.raw = {}))[rawKey] = t.value;
+      else if (a.raw) delete a.raw[rawKey];
+      t.setAttribute("aria-invalid", String(!!error));
+      var message = document.getElementById(t.getAttribute("aria-describedby"));
+      if (message.textContent !== error) message.textContent = error;
+      if (part) { a.v = a.v && typeof a.v === "object" ? a.v : {}; if (n === undefined) delete a.v[part]; else a.v[part] = n; }
+      else if (n === undefined) delete a.v; else a.v = n;
+    } else if ((id = t.getAttribute("data-time"))) {
+      part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
+      var h = t.value === "" ? undefined : +t.value;
+      if (part) { a.v = a.v && typeof a.v === "object" ? a.v : {}; if (h === undefined) delete a.v[part]; else a.v[part] = h; }
+      else if (h === undefined) delete a.v; else a.v = h;
+    } else if ((id = t.getAttribute("data-fu"))) {
+      ia(id).f = t.value; return;
+    } else return;
+    if (!it) return;
+    var was = (card = t.closest(".it-card")) && card.classList.contains("is-on"), now = itemAnswered(it, a);
+    if (card) card.classList.toggle("is-on", now);
+    if ((it.followUp || hasDependents(id)) && was !== now) refreshCard(id); // 추가 질문 칸 표시/숨김
+  }
+  screenEl.addEventListener("input", function (e) { if (state.screen === "intake") intakeInput(e.target); });
+  screenEl.addEventListener("change", function (e) { if (state.screen === "intake") intakeInput(e.target); });
+
+  screenEl.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.isComposing) return;
+    if (e.target.id === "f-name") { e.preventDefault(); document.getElementById("f-birth").focus(); }
+    else if (e.target.id === "f-birth") { e.preventDefault(); e.target.blur(); }
+  });
+
+  /* ---------- 모달 ---------- */
+  var modal = document.getElementById("modal");
+  var modalActions = [], modalPrevFocus = null;
+  function openModal(o) {
+    modalPrevFocus = document.activeElement;
+    document.getElementById("modal-ico").innerHTML = o.icon || "";
+    document.getElementById("modal-title").textContent = o.title;
+    var msg = document.getElementById("modal-msg");
+    msg.innerHTML = o.msg || ""; // 내부 고정 문구만 사용
+    msg.hidden = !o.msg;
+    modalActions = o.actions;
+    document.getElementById("modal-actions").innerHTML = o.actions.map(function (a, i) {
+      return '<button type="button" class="btn btn-lg ' + a.cls + '" data-mi="' + i + '" data-testid="' + a.testid + '">' + esc(a.label) + "</button>";
+    }).join("");
+    modal.hidden = false;
+    var f = modal.querySelector("button");
+    if (f) f.focus();
+  }
+  function closeModal(noRestore) {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    modalActions = [];
+    idle.open = false;
+    if (!noRestore && modalPrevFocus && document.contains(modalPrevFocus)) { try { modalPrevFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  modal.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mi]");
+    if (b) { var a = modalActions[+b.getAttribute("data-mi")]; if (a) a.fn(); return; }
+    if (e.target === modal && modalActions[0]) modalActions[0].fn(); // 바깥 누르면 안전한 쪽(계속)
+  });
+  document.addEventListener("keydown", function (e) {
+    if (modal.hidden) return;
+    if (e.key === "Escape" && modalActions[0]) { e.preventDefault(); modalActions[0].fn(); }
+    else if (e.key === "Tab") {
+      var bs = modal.querySelectorAll("button"); if (!bs.length) return;
+      var first = bs[0], last = bs[bs.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ---------- 무응답 타임아웃 (3분 → 30초 안내 → 초기화) ---------- */
+  var IDLE_SCREENS = { info: 1, pick: 1, intake: 1, q: 1, result: 1, summary: 1, error: 1 };
+  var idle = { last: Date.now(), open: false, deadline: 0 };
+  function markActivity() { if (!idle.open) idle.last = Date.now(); }
+  ["pointerdown", "keydown", "input", "touchstart", "wheel"].forEach(function (ev) {
+    document.addEventListener(ev, markActivity, { passive: true, capture: true });
+  });
+  window.addEventListener("scroll", markActivity, { passive: true });
+  function openIdlePrompt() {
+    idle.open = true;
+    idle.deadline = Date.now() + PROMPT_MS;
+    openModal({
+      icon: I.clock,
+      title: "계속하시겠어요?",
+      msg: '<b id="idle-sec">' + Math.round(PROMPT_MS / 1000) + "</b>초 뒤에 처음 화면으로 돌아가고, 입력하신 내용은 지워져요.",
+      actions: [
+        { label: "네, 계속할게요", cls: "btn-primary", testid: "idle-continue", fn: function () { closeModal(); idle.last = Date.now(); } },
+        { label: "처음으로", cls: "btn-secondary", testid: "idle-reset", fn: function () { closeModal(); resetAll(); } }
+      ]
+    });
+    idle.open = true;
+  }
+  setInterval(function () {
+    var now = Date.now();
+    if (!IDLE_SCREENS[state.screen]) { if (idle.open) closeModal(); idle.last = now; return; }
+    if (!idle.open && now - idle.last >= IDLE_MS) { closeModal(true); openIdlePrompt(); }
+    if (idle.open) {
+      var left = Math.ceil((idle.deadline - now) / 1000);
+      var el = document.getElementById("idle-sec"); if (el) el.textContent = Math.max(0, left);
+      if (left <= 0) resetAll();
+    }
+  }, 250);
+
+  /* ---------- 관리자 화면 진입: 시작 화면 로고 3초 길게 누르기 ---------- */
+  var lpTimer = null, lpX = 0, lpY = 0;
+  screenEl.addEventListener("pointerdown", function (e) {
+    if (state.screen !== "start" || !e.target.closest || !e.target.closest("#m-welcome")) return;
+    clearTimeout(lpTimer);
+    lpX = e.clientX; lpY = e.clientY;
+    lpTimer = setTimeout(function () { if (state.screen === "start") go("admin"); }, 3000);
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) { screenEl.addEventListener(ev, function () { clearTimeout(lpTimer); }, true); });
+  screenEl.addEventListener("pointermove", function (e) { if (lpTimer && Math.abs(e.clientX - lpX) + Math.abs(e.clientY - lpY) > 30) clearTimeout(lpTimer); }, true);
+  screenEl.addEventListener("contextmenu", function (e) { if (e.target.closest && e.target.closest("#m-welcome")) e.preventDefault(); });
+
+  /* ---------- 앱 설치 (beforeinstallprompt) ---------- */
+  var installEvt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); installEvt = e;
+    if (state.screen === "admin") go("admin", { keepScroll: true, noFocus: true });
+  });
+  function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+
+  /* ---------- 서비스 워커 (빌드본 + http(s) + Apps Script 아님) ----------
+   * 새 버전은 환자가 작성 중일 때 적용하지 않고, 시작 화면(입력 없음)에서만 조용히 새로고침한다. */
+  var swUpd = { waiting: null, reload: false, done: false };
+  function maybeApplyUpdate() {
+    if (state.screen !== "start" || isDirty() || swUpd.done) return;
+    if (swUpd.reload) { swUpd.done = true; location.reload(); return; }
+    if (swUpd.waiting) { try { swUpd.waiting.postMessage({ type: "SKIP_WAITING" }); swUpd.waiting.postMessage("SKIP_WAITING"); } catch (e) {} }
+  }
+  (function registerSW() {
+    var built = !document.querySelector('script[src="app.js"]');
+    if (!built || inGAS() || !/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator)) return;
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController) { hadController = true; return; } // 첫 설치는 새로고침 불필요
+      swUpd.reload = true; maybeApplyUpdate();
+    });
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        function track(w) {
+          if (!w) return;
+          w.addEventListener("statechange", function () { if (w.state === "installed" && navigator.serviceWorker.controller) { swUpd.waiting = w; maybeApplyUpdate(); } });
+        }
+        if (reg.waiting && navigator.serviceWorker.controller) { swUpd.waiting = reg.waiting; maybeApplyUpdate(); }
+        track(reg.installing);
+        reg.addEventListener("updatefound", function () { track(reg.installing); });
+        setInterval(function () { if (state.screen === "start") reg.update().catch(function () {}); }, 30 * 60 * 1000);
+      }).catch(function () {});
+    });
+  })();
+
+  /* ---------- 시작 ---------- */
+  window.__app = { reset: resetAll };
+  Object.defineProperty(window.__app, "state", { get: function () { return state; }, enumerable: true });
+  setFont(fontScale, true);
+  resetAll();
+  if (params.get("admin") === "1") go("admin");
+})();
+
+</script>
+</body>
+</html>

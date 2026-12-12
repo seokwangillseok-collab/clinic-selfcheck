@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>건강 자가 체크 (maskable)</title>
+  <rect width="512" height="512" fill="#F3ECDD"/>
+  <circle cx="256" cy="256" r="150" fill="#E1EBC8"/>
+  <g transform="translate(256 256) scale(0.7) translate(-256 -262)">
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M168 398 Q256 372 344 398" stroke="#A9C27A" stroke-width="18"/>
+      <path d="M256 392 C256 340 254 300 258 246" stroke="#5E7D2E" stroke-width="22"/>
+    </g>
+    <path d="M254 306 C196 306 138 276 118 192 C200 180 248 226 254 306 Z" fill="#86A34E"/>
+    <path d="M258 252 C270 170 330 118 412 116 C412 208 342 262 258 252 Z" fill="#5E7D2E"/>
+    <g stroke="#E1EBC8" stroke-width="7" stroke-linecap="round" fill="none" opacity=".8">
+      <path d="M250 296 Q196 256 146 204"/>
+      <path d="M266 244 Q330 190 394 134"/>
+    </g>
+  </g>
+</svg>
