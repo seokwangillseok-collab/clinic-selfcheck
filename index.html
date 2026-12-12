@@ -421,6 +421,7 @@ html { scroll-padding-top: 84px; }
 .sex-need .label { color: var(--lv2); }
 
 /* ---------- v2: 문진표 영역 화면 ---------- */
+.screen-intake, .screen-intake .keep-token { word-break: keep-all; overflow-wrap: normal; }
 .sec-title { margin-top: 1rem; }
 .sec-lead { font-size: .9rem; }
 .intro { display: flex; gap: .5em; align-items: flex-start; margin-top: .7rem; padding: .8rem 1rem; background: var(--primary-soft); border-color: #C6DBA8; color: var(--primary-ink); font-weight: 500; }
@@ -453,16 +454,18 @@ html { scroll-padding-top: 84px; }
 .opt .ck svg { width: 100%; height: 100%; }
 .opt[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .opt[aria-pressed="true"] .ck { display: inline-block; }
-.temper-item .opts-grid { grid-template-columns: minmax(0, 1fr); }
+.temper-item .opts-grid { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+.temper-item .it-hint + .opts-grid { margin-top: .6rem; }
 .temper-item .opt { min-height: 64px; padding: .55em .65em; }
 .temper-item .ck { flex: none; }
-.num-row { display: flex; align-items: center; gap: 8px; margin-top: .6rem; max-width: 22rem; min-width: 0; }
+.num-row { display: grid; grid-template-columns: auto minmax(0, 5.5em) auto; justify-content: start; align-items: center; gap: 6px; margin-top: .6rem; }
+.num-row.has-unit { grid-template-columns: auto minmax(0, 5.5em) max-content auto; }
 .num-btn { min-width: 56px; width: 56px; flex: none; padding: 0; font-size: 1.2rem; }
 .num-btn svg { width: 1.1em; height: 1.1em; }
 .num-error { color: var(--lv3); }
 .num-error:empty { display: none; }
-.input.num { width: 5.5em; min-width: 56px; flex: 0 1 auto; text-align: center; font-weight: 700; padding-left: .3rem; padding-right: .3rem; }
-.unit { font-weight: 700; color: var(--ink-soft); flex: none; white-space: nowrap; }
+.input.num { min-width: 0; text-align: center; font-weight: 700; padding-inline: .3rem; }
+.unit { font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
 .input.sel { min-width: 56px; margin-top: .6rem; appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B5E4B' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7em center / 1.1em; padding-right: 2.2em; }
 .input.area { min-height: 6em; resize: vertical; line-height: 1.5; }
 .it-card > .input, .it-card > textarea { margin-top: .6rem; }
@@ -771,7 +774,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
  * PDF 위치 ↔ 문항 id 대조표: docs/INTAKE-MAP.md
  *
  * 문항 공통 필드: id(<영역>.<slug>, 고유·안정), type, label, source, [options], [unsure], [hint], [note],
- *   [followUp {id,label}], [unit,min,max,step,strictStep], [parts], [multiline], [group], [dependsOn], [showIf {field,eq|ne|in} or array]
+ *   [followUp {id,label}], [unit,min,max,step,strictStep], [parts], [multiline], [group], [hideLabel], [dependsOn], [showIf {field,eq|ne|in} or array]
  *   note: 환자용 안내문(화면 표시). noteSource: 전사·편집자 메모(화면에 표시하지 않음).
  *   dependsOn: 원문에서 화살표(→)로 이어지는 하위 질문 — 그 문항이 선택됐을 때 보여 주면 자연스럽다(UI 선택).
  *
@@ -795,9 +798,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function text(id, label, source, extra) { return assign({ id: id, type: "text", label: label, source: source }, extra); }
   function compound(id, label, parts, source, extra) { return assign({ id: id, type: "compound", label: label, parts: parts, source: source }, extra); }
   function assign(o, extra) { if (extra) for (var k in extra) o[k] = extra[k]; return o; }
-  function temper(id, label, left, right, source, authoredOpposite) {
-    var extra = { unsure: false };
+  function temper(id, label, left, right, source, authoredOpposite, hint) {
+    var extra = { unsure: false, hideLabel: true };
     if (authoredOpposite) extra.noteSource = "반대 문항은 편집자 작성";
+    if (hint) extra.hint = hint;
     return single(id, label, [left, right], source, extra);
   }
   function alcoholParts() {
@@ -813,18 +817,18 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
   var sections = [
     /* ================= 1쪽 상단: 서술 ================= */
-    { id: "chief", title: "치료받고 싶은 증상 · 복용 약 · 병력", page: 1, showIf: null, items: [
-      compound("chief.symptoms", "가장 치료받고 싶은 증상과 앓은 기간을 대략 적어주세요.", [
+    { id: "chief", title: "치료받고 싶은 증상 · 먹는 약 · 병과 수술", page: 1, showIf: null, items: [
+      compound("chief.symptoms", "가장 치료받고 싶은 증상과 그 증상이 얼마나 오래됐는지 대략 적어 주세요.", [
         { id: "s1", type: "text", label: "①" },
         { id: "s2", type: "text", label: "②" },
         { id: "s3", type: "text", label: "③" }
       ], "◎ 가장 치료받고 싶은 증상과 앓은 기간을 대략 적어주세요. (예; 두통, 3년 / 산후풍, 1년 6개월) ① ② ③",
-        { hint: "예) 두통, 3년 / 산후풍, 1년 6개월" }),
-      text("chief.meds", "현재 복용 중인 양약이나 건강식품", "◎ 현재 복용 중인 양약이나 건강식품 :",
+        { hint: "예) 머리 아픔, 3년 / 출산 뒤 몸이 쑤시고 아픔, 1년 6개월" }),
+      text("chief.meds", "지금 먹고 있는 양약이나 건강식품", "◎ 현재 복용 중인 양약이나 건강식품 :",
         { multiline: true, hint: "예) 혈압약, 유산균, 오메가3" }),
-      text("chief.history", "과거 혹은 현재 병이나 수술과 시기",
+      text("chief.history", "지금 앓고 있거나 예전에 앓은 병, 받은 수술과 그때가 언제였는지",
         "◎ 과거 혹은 현재 병이나 수술과 시기 (예; 자궁내막증 복강경수술, 2013년 / 갑상선 기능저하증, 2010년 진단 / 고혈압 / 당뇨 / 결핵)",
-        { multiline: true, hint: "예) 자궁내막증 복강경수술, 2013년 / 갑상선 기능저하증, 2010년 진단 / 고혈압 / 당뇨 / 결핵" })
+        { multiline: true, hint: "예를 들어 자궁내막증 복강경 수술, 2013년 / 갑상선 기능 저하증, 2010년 진단 / 고혈압 / 당뇨 / 결핵" })
     ]},
 
     /* ================= 1쪽 표 ================= */
@@ -848,41 +852,41 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       check("coldheat.socks", "겨울에 양말을 신고 잘 때가 많다.", "□겨울에 양말을 신고 잘 때가 많다."),
       check("coldheat.heating_pad", "날씨가 추우면 전기장판을 켜는 것을 좋아한다.", "□날씨가 추우면 전기장판을 켜는 것을 좋아한다."),
       check("coldheat.no_fan", "여름에도 선풍기나 에어컨이 싫다.", "□여름에도 선풍기나 에어컨이 싫다."),
-      check("coldheat.icy_spot", "(겨울에는) 몸의 어느 한 부위가 얼음장처럼 차고 시리다.", "□(겨울에는) 몸의 어느 한 부위가 얼음장처럼 차고 시리다."),
-      check("coldheat.discharge", "평소 냉이 많다.", "□평소 냉이 많다.", { showIf: WOMEN }),
-      check("coldheat.discharge_cold", "추우면 냉이 왈칵 쏟아지는 느낌이 든다.", "□추우면 냉이 왈칵 쏟아지는 느낌이 든다.", { showIf: WOMEN }),
-      check("coldheat.postcoital_pain", "성관계 후 하복통이나 골반통이 있다.", "□성관계 후 하복통이나 골반통이 있다.", { showIf: WOMEN }),
+      check("coldheat.icy_spot", "겨울에는 몸의 어느 한 부위가 얼음장처럼 차고 시리다.", "□(겨울에는) 몸의 어느 한 부위가 얼음장처럼 차고 시리다."),
+      check("coldheat.discharge", "평소 냉이 많다.", "□평소 냉이 많다.", { showIf: WOMEN, hint: "냉: 질에서 나오는 분비물" }),
+      check("coldheat.discharge_cold", "추우면 냉이 왈칵 쏟아지는 느낌이 든다.", "□추우면 냉이 왈칵 쏟아지는 느낌이 든다.", { showIf: WOMEN, hint: "냉: 질에서 나오는 분비물" }),
+      check("coldheat.postcoital_pain", "성관계 뒤 아랫배나 골반이 아프다.", "□성관계 후 하복통이나 골반통이 있다.", { showIf: WOMEN }),
       multi("coldheat.lower_abd", "생리기간이 아닐 때도", ["아랫배가 뭉치거나 아플 때가 있다", "아랫배에 핫팩을 자주 한다"],
         "· 생리기간이 아닐 때도 (아랫배가 뭉치거나 아플 때가 있다, 아랫배에 핫팩을 자주 한다)", { showIf: WOMEN }),
       check("coldheat.warm_hands", "손발이 따뜻한 편이다.", "□손발이 따뜻한 편이다."),
-      check("coldheat.hot_hands", "(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다.", "□(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다."),
-      check("coldheat.cool_sleep", "따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다.", "□따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다."),
+      check("coldheat.hot_hands", "여름에는 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다.", "□(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다."),
+      check("coldheat.cool_sleep", "따뜻하게 잘 때보다 서늘하게 잘 때 몸이 더 편하고 상태가 좋다.", "□따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다."),
       check("coldheat.cold_shower", "봄가을에도 찬물샤워를 하는 것을 좋아한다.", "□봄가을에도 찬물샤워를 하는 것을 좋아한다."),
-      check("coldheat.flush", "얼굴이 쉽게 붉어지거나(안면홍조), 상체로 열이 자주 달아오른다.",
+      check("coldheat.flush", "얼굴이 쉽게 붉어지거나 몸 윗부분으로 열이 자주 올라온다.",
         "□얼굴이 쉽게 붉어지거나(안면홍조), 상체로 열이 자주 달아오른다.  언제? (   )", { followUp: WHEN })
     ]},
 
     { id: "sweat", title: "땀 · 체력", page: 1, showIf: null, items: [
       single("sweat.amount", "땀이", ["많다", "보통", "적다"], "· 땀이 (많다, 보통, 적다)"),
-      multi("sweat.parts", "땀이 많은 부위를 모두 표시하면?", ["손", "발", "머리", "얼굴", "상체", "하체", "겨드랑이", "사타구니"],
+      multi("sweat.parts", "땀이 많이 나는 곳을 모두 골라 주세요.", ["손", "발", "머리", "얼굴", "몸 윗부분", "몸 아랫부분", "겨드랑이", "사타구니"],
         "· 땀이 많은 부위를 모두 표시하면? (손, 발 / 머리, 얼굴 / 상체 / 하체 / 겨드랑이, 사타구니)"),
       single("sweat.after", "운동, 목욕, 사우나로 땀을 빼고 나면 몸이", ["가볍고 개운하다", "나른하고 지친다"],
         "· 운동, 목욕, 사우나로 땀을 빼고 나면 몸이 (가볍고 개운하다, 나른하고 지친다)"),
-      single("sweat.stamina", "나의 체력은", ["체력이 약하고 쉽게 피곤하다", "평균 정도", "체력이 좋아서 피로를 잘 모른다"],
+      single("sweat.stamina", "나의 체력은", ["체력이 약하고 쉽게 피곤하다", "평균 정도", "체력이 좋아서 잘 피곤하지 않다"],
         "· 나의 체력은 (체력이 약하고 쉽게 피곤하다, 평균 정도, 체력이 좋아서 피로를 잘 모른다)")
     ]},
 
-    { id: "water", title: "음수 (마시는 물)", page: 1, showIf: null, items: [
-      num("water.amount", "하루 음수량 (물+음료수+커피) 모두 합쳐서 대략", "리터", 0, 10, 0.5,
-        "· 하루 음수량 (물+음료수+커피) 모두 합쳐서 대략 ____리터"),
-      single("water.temp", "보통 마시는 물", ["찬물이나 얼음물", "상온", "따뜻한 물"], "· 보통 (찬물이나 얼음물, 상온, 따뜻한 물)을 마신다."),
-      check("water.thirst", "내가 생각하기에 비정상적인 갈증이 있다. (예를 들어 ‘왜 나는 이렇게 목이 자주 마르지?’ 이런 느낌)",
+    { id: "water", title: "물 마시기", page: 1, showIf: null, items: [
+      num("water.amount", "하루에 마시는 양", "리터", 0, 10, 0.5,
+        "· 하루 음수량 (물+음료수+커피) 모두 합쳐서 대략 ____리터", { hint: "하루에 마시는 양: 물, 음료수, 커피를 모두 합쳐서" }),
+      single("water.temp", "보통 마시는 물", ["찬물이나 얼음물", "방 안에 두었던 물", "따뜻한 물"], "· 보통 (찬물이나 얼음물, 상온, 따뜻한 물)을 마신다."),
+      check("water.thirst", "목이 너무 심하게 마르거나 이상할 만큼 자주 마른다고 느낀다.",
         "□내가 생각하기에 비정상적인 갈증이 있다. (예를 들어 ‘왜 나는 이렇게 목이 자주 마르지?’ 이런 느낌)"),
-      check("water.dry_skin", "(물을 자주 마셔도) 입술이나 피부의 건조 증상이 심하다.", "□(물을 자주 마셔도) 입술이나 피부의 건조 증상이 심하다."),
+      check("water.dry_skin", "물을 자주 마셔도 입술이나 피부가 많이 건조하다.", "□(물을 자주 마셔도) 입술이나 피부의 건조 증상이 심하다."),
       check("water.dry_mouth", "입안이 바짝바짝 마르는 증상이 자주 생긴다.", "□입안이 바짝바짝 마르는 증상이 자주 생긴다.")
     ]},
 
-    { id: "taste", title: "기호 (음식 · 술 · 담배)", page: 1, showIf: null, items: [
+    { id: "taste", title: "음식 · 술 · 담배", page: 1, showIf: null, items: [
       check("taste.sweets", "단 것, 군것질을 매우 좋아한다.", "□단 것, 군것질을 매우 좋아한다."),
       multi("taste.flavors", "유난히 좋아하는 맛", ["매운 것", "짠 것", "신 것", "쓴 것"], "· (매운 것, 짠 것, 신 것, 쓴 것)을 유난히 좋아한다."),
       check("taste.drinks", "술을 마신다.", ALCOHOL_SOURCE,
@@ -896,211 +900,223 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       compound("taste.alcohol_max", "가장 많이 마셨을 때의 양", alcoholParts(), ALCOHOL_SOURCE,
         { dependsOn: "taste.drinks", noteSource: "가장 많이 마셨을 때의 음주량을 별도로 확인." }),
       num("taste.smoking", "담배 하루", "갑", 0, 5, 0.5, "· 담배 하루 ____갑 피운다."),
-      multi("taste.alcohol_intolerance", "술을 조금만 마셔도 몸이 불편해진다", ["얼굴 몸이 붉어진다", "가슴이 두근거린다", "금방 취한다"],
+      multi("taste.alcohol_intolerance", "술을 조금만 마셔도 몸이 불편해진다", ["얼굴이나 몸이 붉어진다", "가슴이 두근거린다", "금방 취한다"],
         "□술을 조금만 마셔도 몸이 불편해진다 (얼굴 몸이 붉어진다, 가슴이 두근거린다, 금방 취한다)"),
-      check("taste.liver_enzyme", "간수치가 높다는 소견을 듣거나 진단을 받은 적이 있다.", "□간수치가 높다.",
+      check("taste.liver_enzyme", "간수치가 높다는 말을 듣거나 진단을 받은 적이 있다.", "□간수치가 높다.",
         { noteSource: "간수치에 관한 소견이나 진단을 들은 경험으로 문구를 명확히 함." }),
-      check("taste.fatty_liver", "지방간이 있다.", "□지방간이 있다."),
-      multi("taste.hepatitis", "만성 간염이 있거나 간염 보균자이다.", ["B형", "C형", "보균자"], "□만성 (B형, C형) 간염이 있다.",
-        { noteSource: "간염 보균 여부도 표시할 수 있도록 문구와 선택지를 추가." })
+      check("taste.fatty_liver", "지방간이 있다.", "□지방간이 있다.", { hint: "지방간: 간에 기름이 쌓이는 병" }),
+      multi("taste.hepatitis", "만성 간염이 있거나, 간염 보균자이다.", ["B형", "C형", "보균자"], "□만성 (B형, C형) 간염이 있다.",
+        { hint: "간염 보균자: 증상은 없지만 간염 바이러스가 있는 사람", noteSource: "간염 보균 여부도 표시할 수 있도록 문구와 선택지를 추가." })
     ]},
 
-    { id: "digest", title: "식욕 · 소화", page: 1, showIf: null, items: [
+    { id: "digest", title: "입맛 · 소화", page: 1, showIf: null, items: [
       num("digest.meals", "하루 식사", "끼", 0, 6, 1, "· 하루 ____끼"),
-      single("digest.appetite", "평소 식욕이", ["없다", "보통", "좋다"], "· 평소 식욕이 (없다, 보통, 좋다)"),
-      single("digest.amount", "먹는 양 (밥 1공기 기준)", ["적다 (1공기보다 적게)", "보통 (1공기 정도)", "많다 (1공기보다 많이)"], "· 먹는 양이 (적다, 보통, 많다)",
-        { noteSource: "응답 기준을 밥 1공기로 제시." }),
-      single("digest.function", "평소 위(胃; 윗배) 소화기능이", ["나쁜 편", "보통", "좋은 편"], "· 평소 위(胃; 윗배) 소화기능이 (나쁜 편, 보통, 좋은 편)"),
+      single("digest.appetite", "평소 입맛이", ["없다", "보통", "좋다"], "· 평소 식욕이 (없다, 보통, 좋다)"),
+      single("digest.amount", "먹는 양", ["적다", "보통", "많다"], "· 먹는 양이 (적다, 보통, 많다)",
+        { hint: "밥 1공기 기준: 1공기보다 적게, 1공기 정도, 1공기보다 많이", noteSource: "응답 기준을 밥 1공기로 제시." }),
+      single("digest.function", "평소 음식을 먹고 나면 윗배 쪽 소화는 어떤가요?", ["나쁜 편", "보통", "좋은 편"], "· 평소 위(胃; 윗배) 소화기능이 (나쁜 편, 보통, 좋은 편)"),
       single("digest.indigestion", "체하는 정도", ["자주 체한다.", "더부룩한 경우는 종종 있지만 체하지는 않는다.", "더부룩한 경우도 거의 없고 체하지도 않는다."],
         "□자주 체한다.   □더부룩한 경우는 종종 있지만 체하지는 않는다.   □더부룩한 경우도 거의 없고 체하지도 않는다."),
-      check("digest.globus", "특이하게 음식이 목이나 가슴(식도)에 걸려서 내려가지 않는 느낌이 자주 생긴다.", "□특이하게 음식이 목이나 가슴(식도)에 걸려서 내려가지 않는 느낌이 자주 생긴다."),
+      check("digest.globus", "음식이 목이나 가슴 쪽에 걸려서 내려가지 않는 느낌이 자주 든다.", "□특이하게 음식이 목이나 가슴(식도)에 걸려서 내려가지 않는 느낌이 자주 생긴다."),
       check("digest.belching", "트림을 유난히 자주 한다.", "□트림을 유난히 자주 한다."),
       check("digest.heartburn", "속쓰림이 자주 있다.", "□속쓰림이 자주 있다."),
-      check("digest.reflux", "신물이나 음식물이 자주 역류한다.", "□신물이나 음식물이 자주 역류한다."),
-      check("digest.smell", "냄새에 민감하고 음식비위가 약하다.", "□냄새에 민감하고 음식비위가 약하다."),
+      check("digest.reflux", "신물이나 먹은 음식이 자주 거꾸로 올라온다.", "□신물이나 음식물이 자주 역류한다."),
+      check("digest.smell", "냄새에 예민하고, 음식에 비위가 약하다.", "□냄새에 민감하고 음식비위가 약하다."),
       check("digest.nausea", "울렁거리거나 메슥거리는 느낌이 자주 생긴다.", "□울렁거리거나 메슥거리는 느낌이 자주 생긴다.  언제? (   )", { followUp: WHEN })
     ]},
 
     { id: "stool", title: "대변", page: 1, showIf: null, items: [
-      compound("stool.frequency", "대변횟수", [
+      compound("stool.frequency", "대변을 보는 횟수", [
         { id: "days", type: "number", label: "", unit: "일", min: 1, max: 30, step: 1 },
-        { id: "times", type: "number", label: "", unit: "회", min: 0, max: 30, step: 1 }
-      ], "· 대변횟수 ____일 ____회", { hint: "예) 1일 1회, 3일 1회" }),
-      single("stool.form", "대변이 대체로", ["딱딱", "보통", "무른"], "· 대체로 (딱딱, 보통, 무른) 경향"),
-      check("stool.laxative", "현재 변비약이나 개선식품을 복용 중이다.", "□현재 변비약이나 개선식품을 복용 중이다."),
-      single("stool.attitude", "대변을 못 보는 날에는?", [
-        "하루라도 혹은 아침에 대변을 못 보면, 매우 불편하고 몸 상태가 나빠져서 대변을 보려고 의식적으로 노력한다.",
-        "아니다. 대변에 별 신경 쓰지 않는다. 그냥 신호가 오면 본다."
+        { id: "times", type: "number", label: "", unit: "번", min: 0, max: 30, step: 1 }
+      ], "· 대변횟수 ____일 ____회", { hint: "예) 하루에 1번, 3일에 1번" }),
+      single("stool.form", "대변이 대체로", ["딱딱하다", "보통이다", "무르다"], "· 대체로 (딱딱, 보통, 무른) 경향"),
+      check("stool.laxative", "지금 변비약을 먹거나 변비에 도움이 되는 식품을 먹고 있다.", "□현재 변비약이나 개선식품을 복용 중이다."),
+      single("stool.attitude", "하루 동안 대변을 못 보거나 아침에 못 보면", [
+        "몹시 불편하고 몸 상태가 나빠져서 대변을 보려고 애쓴다.",
+        "대변을 못 봐도 별로 신경 쓰지 않고, 마려울 때 본다."
       ], "□하루라도 혹은 아침에 대변을 못 보면, 매우 불편하고 몸 상태가 나빠져서 대변을 보려고 의식적으로 노력한다. / □아니다. 대변에 별 신경 쓰지 않는다. 그냥 신호가 오면 본다."),
-      check("stool.incomplete", "대변 후 덜 본 듯 시원치 않은 잔변감이 자주 있다.", "□대변 후 덜 본 듯 시원치 않은 잔변감이 자주 있다."),
+      check("stool.incomplete", "대변을 보고 나서도 덜 본 것 같고 시원하지 않을 때가 많다.", "□대변 후 덜 본 듯 시원치 않은 잔변감이 자주 있다."),
       check("stool.gas", "평소 배에 가스가 많이 찬다.", "□평소 배에 가스가 많이 찬다."),
       check("stool.flatulence", "방귀가 많다.", "□방귀가 많다."),
       check("stool.diarrhea", "평소 설사를 자주 한다.", "□평소 설사를 자주 한다. 어떤 음식이나 상황에서? (   )",
         { followUp: { id: "trigger", label: "어떤 음식이나 상황에서?" } }),
-      single("stool.diarrhea_impact", "→ 설사를 하면", ["설사가 여러 번 심해서 기운이 빠지고 생활이 불편하다.", "그냥 한두 번 하는 정도라서 별 신경 안 쓴다."],
+      single("stool.diarrhea_impact", "설사를 하면", ["설사가 여러 번 심해서 기운이 빠지고 생활이 불편하다.", "그냥 한두 번 하는 정도라서 별 신경 안 쓴다."],
         "→ □설사가 여러 번 심해서 기운이 빠지고 생활이 불편하다.  □그냥 한두 번 하는 정도라서 별 신경 안 쓴다.", { dependsOn: "stool.diarrhea" })
     ]},
 
-    { id: "urine", title: "소변 · 부종", page: 1, showIf: null,
-      note: "참고로 깨어있는 낮 시간의 평균적인 소변횟수는 오전에 1-2번, 오후에 1-2번, 저녁에 1-2번으로 총 4-6회입니다.",
+    { id: "urine", title: "소변 · 몸이 붓는 증상", page: 1, showIf: null,
+      note: "보통 깨어 있는 동안 소변은 오전, 오후, 저녁에 각각 1~2번씩, 모두 4~6번 봅니다.",
       noteSource: "원문: ☞ 참고로 깨어있는 낮 시간의 평균적인 소변횟수는 오전에 1-2번, 오후에 1-2번, 저녁에 1-2번으로 총 4-6회입니다.",
       items: [
-      compound("urine.frequency", "소변횟수", [
-        { id: "day", type: "number", label: "깨어있는 낮에 총", unit: "회", min: 0, max: 30, step: 1 },
-        { id: "night", type: "number", label: "밤에 자다가 일어나서", unit: "회", min: 0, max: 30, step: 1 }
+      compound("urine.frequency", "소변을 보는 횟수", [
+        { id: "day", type: "number", label: "낮에 깨어 있는 동안 모두", unit: "번", min: 0, max: 30, step: 1 },
+        { id: "night", type: "number", label: "밤에 자다가 일어나서", unit: "번", min: 0, max: 30, step: 1 }
       ], "· 소변횟수는 깨어있는 낮에 총 ____회, 밤에 자다가 일어나서 ____회.",
         { noteSource: "참고 안내(☞ 평균 4-6회)는 영역 note로 표시 — 문항에 중복으로 넣지 않음." }),
-      check("urine.residual", "소변 후 덜 본 듯 잔뇨감이 자주 있고 찝찝하다.", "□소변 후 덜 본 듯 잔뇨감이 자주 있고 찝찝하다."),
+      check("urine.residual", "소변을 보고 나서도 덜 본 것 같아 불편할 때가 많다.", "□소변 후 덜 본 듯 잔뇨감이 자주 있고 찝찝하다."),
       check("urine.hesitancy", "소변이 잘 안 나와서 힘을 줘야 나온다.", "□소변이 잘 안 나와서 힘을 줘야 나온다."),
       check("urine.urgency", "소변이 마려우면 참을 수가 없다.", "□소변이 마려우면 참을 수가 없다."),
-      check("urine.incontinence", "요실금이 있다.", "□요실금이 있다."),
-      check("urine.cystitis", "방광염이 자주 생긴다.", "□방광염이 자주 생긴다."),
-      multi("urine.edema_parts", "평소 잘 붓는다 — 붓는 곳", ["얼굴", "손", "발", "종아리", "전신"], "□평소 잘 붓는다. (얼굴, 손, 발, 종아리, 전신 / 오전, 오후)"),
-      multi("urine.edema_time", "평소 잘 붓는다 — 붓는 때", ["오전", "오후"], "□평소 잘 붓는다. (얼굴, 손, 발, 종아리, 전신 / 오전, 오후)"),
-      check("urine.edema_exercise", "운동을 하고 나면 오히려 손이나 몸이 붓는 경향이 있다.", "□운동을 하고 나면 오히려 손이나 몸이 붓는 경향이 있다.")
+      check("urine.incontinence", "요실금이 있다.", "□요실금이 있다.", { hint: "요실금: 나도 모르게 소변이 샘" }),
+      check("urine.cystitis", "방광염이 자주 생긴다.", "□방광염이 자주 생긴다.", { hint: "방광염: 소변이 모이는 곳인 방광에 염증이 생기는 병" }),
+      multi("urine.edema_parts", "평소 잘 붓는 곳", ["얼굴", "손", "발", "종아리", "온몸"], "□평소 잘 붓는다. (얼굴, 손, 발, 종아리, 전신 / 오전, 오후)"),
+      multi("urine.edema_time", "평소 몸이 잘 붓는 때", ["오전", "오후"], "□평소 잘 붓는다. (얼굴, 손, 발, 종아리, 전신 / 오전, 오후)"),
+      check("urine.edema_exercise", "운동을 하고 나면 오히려 손이나 몸이 잘 붓는다.", "□운동을 하고 나면 오히려 손이나 몸이 붓는 경향이 있다.")
     ]},
 
     /* ================= 2쪽 표 ================= */
-    { id: "chest", title: "심흉 (가슴)", page: 2, showIf: null, items: [
+    { id: "chest", title: "가슴", page: 2, showIf: null, items: [
       check("chest.palp_easy", "가슴이 두근거릴 상황이 아닌데도, 걸핏하면 가슴이 두근거린다.", "□가슴이 두근거릴 상황이 아닌데도, 걸핏하면 가슴이 두근거린다."),
       check("chest.palp_severe", "가슴이 두근거릴 수 있는 상황이기는 하지만, 두근거림의 정도가 남들보다 매우 심하다.", "□가슴이 두근거릴 수 있는 상황이기는 하지만, 두근거림의 정도가 남들보다 매우 심하다."),
       check("chest.tightness", "마음이 답답한 것 말고, 실제로 가슴이 막힌 것 같고 숨이 잘 안 쉬어지는 답답한 증상이 있다.", "□마음이 답답한 것 말고, 실제로 가슴이 막힌 것 같고 숨이 잘 안 쉬어지는 답답한 증상이 있다."),
-      check("chest.pain", "가슴이 뻐근하거나 통증을 느끼는 경우가 종종 있다.", "□가슴이 뻐근하거나 통증을 느끼는 경우가 종종 있다."),
+      check("chest.pain", "가슴이 뻐근하거나 아플 때가 종종 있다.", "□가슴이 뻐근하거나 통증을 느끼는 경우가 종종 있다."),
       check("chest.tight_clothes", "목을 조이는 옷이나 몸에 붙는 옷은 답답해서 못 입는다.", "□목을 조이는 옷이나 몸에 붙는 옷은 답답해서 못 입는다.")
     ]},
 
-    { id: "sleep", title: "수면", page: 2, showIf: null, items: [
-      compound("sleep.hours", "수면시간", [
-        { id: "from", type: "time", label: "잠드는 시각" },
-        { id: "to", type: "time", label: "일어나는 시각" }
+    { id: "sleep", title: "잠", page: 2, showIf: null, items: [
+      compound("sleep.hours", "자는 시간", [
+        { id: "from", type: "time", label: "잠드는 때" },
+        { id: "to", type: "time", label: "일어나는 때" }
       ], "· 수면시간은 ____시 ~ ____시까지"),
-      check("sleep.pills", "(예전 혹은 현재) 수면제나 안정제를 복용한 적이 있다.", "□(예전 혹은 현재) 수면제나 안정제를 복용한 적이 있다."),
+      check("sleep.pills", "예전이나 지금 수면제나 안정제를 먹은 적이 있다.", "□(예전 혹은 현재) 수면제나 안정제를 복용한 적이 있다.",
+        { hint: "수면제: 잠드는 데 도움을 주는 약 / 안정제: 마음을 가라앉히는 약" }),
       num("sleep.latency", "눕고 나서 잠이 들 때까지 보통", "분", 0, 300, 5, "· 눕고 나서 잠이 들 때까지 보통 ____분 정도 걸린다."),
-      single("sleep.concern", "평소 수면에 대해", ["평소 수면 문제로 크게 고민하지 않는다.", "걸핏하면 수면상태가 좋지 않아서 스트레스를 받는다."],
-        "□평소 수면 문제로 크게 고민하지 않는다.   □걸핏하면 수면상태가 좋지 않아서 스트레스를 받는다."),
+      single("sleep.concern", "평소 잠에 대해", ["잠 때문에 크게 고민하지 않는다.", "잠을 잘 못 자는 날이 잦아 스트레스를 받는다."],
+        "□평소 수면 문제로 크게 고민하지 않는다.   □걸핏하면 수면상태가 좋지 않아서 스트레스를 받는다.",
+        { hint: "예) 잠들기 힘들다, 자주 깬다, 너무 일찍 깬다, 자고 나도 개운하지 않다" }),
       check("sleep.wake_often", "자다가 여러 번 깬다.", "□자다가 여러 번 깬다."),
       check("sleep.cant_resleep", "중간에 깨면 쉽게 다시 잠들지 못 한다.", "□중간에 깨면 쉽게 다시 잠들지 못 한다."),
       check("sleep.yawn", "낮 시간에 하품을 유난히 많이 한다.", "□낮 시간에 하품을 유난히 많이 한다."),
-      check("sleep.early_wake", "피곤해서 더 자고 싶어도 아침 일정한 시간에 깨서 잠이 안 온다. 원래 늦잠을 못 자는 스타일이다.",
+      check("sleep.early_wake", "피곤해서 더 자고 싶어도 아침에 늘 비슷한 시간에 깨고 다시 잠이 안 온다. 원래 늦잠을 잘 못 잔다.",
         "□피곤해서 더 자고 싶어도 아침 일정한 시간에 깨서 잠이 안 온다. 원래 늦잠을 못 자는 스타일이다."),
       num("sleep.coffee", "하루에 커피를", "잔", 0, 20, 1, "· 하루에 커피를 ____잔 마신다."),
-      single("sleep.coffee_effect", "→ 커피를 마시면 (수면에)", ["수면과 상관없다", "오후에 마시면 약간 지장이 있는 정도", "수면에 많은 지장을 준다."],
+      single("sleep.coffee_effect", "커피를 마시면 잠에 어떤 영향이 있나요?", ["잠에 영향이 없다", "오후에 마시면 잠자는 데 조금 방해가 된다", "잠자는 데 많이 방해가 된다"],
         "→ 커피를 마시면 (수면과 상관없다, 오후에 마시면 약간 지장이 있는 정도, 수면에 많은 지장을 준다. / 가슴이 두근거리거나 손이 떨린다)"),
-      check("sleep.coffee_palp", "→ 커피를 마시면 가슴이 두근거리거나 손이 떨린다.",
+      check("sleep.coffee_palp", "커피를 마시면 가슴이 두근거리거나 손이 떨린다.",
         "→ 커피를 마시면 (수면과 상관없다, 오후에 마시면 약간 지장이 있는 정도, 수면에 많은 지장을 준다. / 가슴이 두근거리거나 손이 떨린다)"),
       single("sleep.worry", "걱정거리가 있거나, 내일 중요한 일이 있거나, 잠자리가 바뀌는 경우에", ["30분~1시간 정도 생각하다가 어쨌든 자기는 잔다.", "아니다. 2-3시간 이상 뒤척이거나, 거의 꼴딱 샌다."],
         "☞ 걱정거리가 있거나, 내일 중요한 일이 있거나, 잠자리가 바뀌는 경우에 □30분~1시간 정도 생각하다가 어쨌든 자기는 잔다.   □아니다. 2-3시간 이상 뒤척이거나, 거의 꼴딱 샌다.")
     ]},
 
-    { id: "women", title: "부녀 (여성)", page: 2, showIf: { field: "patient.sex", eq: "여성" }, items: [
-      compound("women.cycle", "생리주기", [
+    { id: "women", title: "생리 · 임신과 출산", page: 2, showIf: { field: "patient.sex", eq: "여성" }, items: [
+      compound("women.cycle", "생리를 시작하고 다음 생리를 시작하기까지", [
         { id: "days", type: "number", label: "", unit: "일", min: 10, max: 120, step: 1 },
-        { id: "regularity", type: "single", label: "", options: ["규칙적", "불규칙적"] }
+        { id: "regularity", type: "single", label: "", options: ["간격이 일정하다", "간격이 들쭉날쭉하다"] }
       ], "· 생리주기 ____일 (규칙적, 불규칙적)"),
       single("women.cramps", "생리통이", ["약함", "보통", "심함"], "· 생리통이 (약함, 보통, 심함)"),
-      single("women.flow_amount", "생리혈의 양이", ["적다", "보통", "많다"], "· 생리혈이 (적다, 보통, 많다 / 검다, 덩어리)"),
-      multi("women.flow_quality", "생리혈이", ["검다", "덩어리"], "· 생리혈이 (적다, 보통, 많다 / 검다, 덩어리)"),
-      multi("women.pms_body", "생리 전후 ① 몸", ["으실으실 춥다", "몸이 쑤시고 아프다", "미열", "두통"], "· 생리 전후 (으실으실 춥다, 몸이 쑤시고 아프다, 미열, 두통)", { group: "pms" }),
-      multi("women.pms_constipation", "생리 전후 ② 변비 · 가스", ["변비가 심해진다", "배에 가스"], "· 생리 전후 … (변비가 심해진다, 배에 가스)", { group: "pms" }),
+      single("women.flow_amount", "생리 때 나오는 피의 양이", ["적다", "보통", "많다"], "· 생리혈이 (적다, 보통, 많다 / 검다, 덩어리)"),
+      multi("women.flow_quality", "생리 때 나오는 피가", ["검다", "덩어리져 나온다"], "· 생리혈이 (적다, 보통, 많다 / 검다, 덩어리)"),
+      multi("women.pms_body", "생리 전후 ① 몸", ["으실으실 춥다", "몸이 쑤시고 아프다", "열이 조금 난다", "머리가 아프다"], "· 생리 전후 (으실으실 춥다, 몸이 쑤시고 아프다, 미열, 두통)", { group: "pms" }),
+      multi("women.pms_constipation", "생리 전후 ② 변비 · 가스", ["변비가 심해진다", "배에 가스가 찬다"], "· 생리 전후 … (변비가 심해진다, 배에 가스)", { group: "pms" }),
       multi("women.pms_diarrhea", "생리 전후 ③ 설사", ["설사", "무른 변"], "· 생리 전후 … (설사, 무른 변)", { group: "pms" }),
-      multi("women.pms_digest", "생리 전후 ④ 속 · 소화", ["속이 메슥거림", "구토", "식욕부진", "소화불량"], "· 생리 전후 … (속이 메슥거림, 구토, 식욕부진, 소화불량)", { group: "pms" }),
-      multi("women.pms_appetite", "생리 전후 ⑤ 식욕", ["식욕항진", "육류나 단 것이 몹시 당김"], "· 생리 전후 … (식욕항진, 육류나 단 것이 몹시 당김)", { group: "pms" }),
-      multi("women.pms_urine", "생리 전후 ⑥ 소변 · 부기", ["소변이 불편해진다", "붓는다"], "· 생리 전후 … (소변이 불편해진다, 붓는다)", { group: "pms" }),
-      multi("women.pms_dry", "생리 전후 ⑦ 코 · 입", ["코점막이 마르고", "입안이 텁텁하거나 쓴맛이 난다"], "· 생리 전후 … (코점막이 마르고, 입안이 텁텁하거나 쓴맛이 난다)", { group: "pms" }),
-      check("women.pms_fatigue", "생리 전후 ⑧ 매우 피로하고 지친다.", "· 생리 전후 … (매우 피로하고 지친다)", { group: "pms" }),
+      multi("women.pms_digest", "생리 전후 ④ 속 · 소화", ["속이 메슥거린다", "토한다", "평소보다 입맛이 떨어진다", "소화가 잘 안 된다"], "· 생리 전후 … (속이 메슥거림, 구토, 식욕부진, 소화불량)", { group: "pms" }),
+      multi("women.pms_appetite", "생리 전후 ⑤ 입맛", ["평소보다 입맛이 더 돈다", "고기나 단 것이 몹시 당긴다"], "· 생리 전후 … (식욕항진, 육류나 단 것이 몹시 당김)", { group: "pms" }),
+      multi("women.pms_urine", "생리 전후 ⑥ 소변 · 몸이 붓는 증상", ["소변이 불편해진다", "몸이 붓는다"], "· 생리 전후 … (소변이 불편해진다, 붓는다)", { group: "pms" }),
+      multi("women.pms_dry", "생리 전후 ⑦ 코 · 입", ["코 안쪽이 마른다", "입안이 텁텁하거나 쓴맛이 난다"], "· 생리 전후 … (코점막이 마르고, 입안이 텁텁하거나 쓴맛이 난다)", { group: "pms" }),
+      check("women.pms_fatigue", "생리 전후 ⑧ 몹시 피곤하고 지친다.", "· 생리 전후 … (매우 피로하고 지친다)", { group: "pms" }),
       multi("women.pms_nerves", "생리 전후 ⑨ 신경 · 잠", ["신경이 매우 예민해진다", "잠을 못 잔다"], "· 생리 전후 … (신경이 매우 예민해진다, 잠을 못 잔다)", { group: "pms" }),
       multi("women.pms_cold_abd", "생리 전후 ⑩ 아랫배", ["아랫배가 확실히 차가워진다", "아랫배에 핫팩을 하면 편안해서 자주 하게 된다"],
         "· 생리 전후 … (아랫배가 확실히 차가워진다, 아랫배에 핫팩을 하면 편안해서 자주 하게 된다)", { group: "pms" }),
-      multi("women.pms_breast", "생리 전후 ⑪ 유방 · 겨드랑이", ["유방통", "겨드랑이 통증"], "· 생리 전후 … (유방통, 겨드랑이 통증)", { group: "pms" }),
-      compound("women.last_period", "마지막 생리 시작일", [
+      multi("women.pms_breast", "생리 전후 ⑪ 가슴 · 겨드랑이", ["유방이 아프다", "겨드랑이가 아프다"], "· 생리 전후 … (유방통, 겨드랑이 통증)", { group: "pms", hint: "유방: 젖가슴" }),
+      compound("women.last_period", "마지막으로 생리를 시작한 날", [
         { id: "month", type: "number", label: "", unit: "월", min: 1, max: 12, step: 1 },
         { id: "day", type: "number", label: "", unit: "일", min: 1, max: 31, step: 1 }
       ], "· 마지막 생리 시작일 ____월 ____일"),
       compound("women.pregnancy", "유산 · 출산", [
-        { id: "miscarriage", type: "number", label: "유산", unit: "회", min: 0, max: 20, step: 1 },
-        { id: "birth", type: "number", label: "출산", unit: "회", min: 0, max: 20, step: 1 },
-        { id: "natural", type: "number", label: "자연분만", unit: "회", min: 0, max: 20, step: 1 },
-        { id: "cesarean", type: "number", label: "제왕절개", unit: "회", min: 0, max: 20, step: 1 }
-      ], "유산 ____회 / 출산 ____회, 자연분만 ____회, 제왕절개 ____회")
+        { id: "miscarriage", type: "number", label: "유산", unit: "번", min: 0, max: 20, step: 1 },
+        { id: "birth", type: "number", label: "출산", unit: "번", min: 0, max: 20, step: 1 },
+        { id: "natural", type: "number", label: "자연분만", unit: "번", min: 0, max: 20, step: 1 },
+        { id: "cesarean", type: "number", label: "제왕절개", unit: "번", min: 0, max: 20, step: 1 }
+      ], "유산 ____회 / 출산 ____회, 자연분만 ____회, 제왕절개 ____회",
+        { hint: "자연분만: 질을 통해 아기를 낳음 / 제왕절개: 수술로 아기를 낳음" })
     ]},
 
-    { id: "head", title: "두면 · 견항 · 인후 (머리 · 목 · 어깨 · 목구멍)", page: 2, showIf: null, items: [
+    { id: "head", title: "머리 · 목 · 어깨 · 목구멍", page: 2, pageSize: 13, showIf: null, items: [
       check("head.neck_stiff", "뒷목과 어깨가 자주 뻐근하고 결린다.", "□뒷목과 어깨가 자주 뻐근하고 결린다."),
       check("head.headache", "머리가 자주 아프다.", "□머리가 자주 아프다."),
       check("head.dizzy", "자주 어지럽다.", "□자주 어지럽다. 언제? (   )", { followUp: WHEN }),
-      check("head.anemia", "혈액검사에서 빈혈이 있다고 한다.", "□혈액검사에서 빈혈이 있다고 한다."),
-      check("head.lasik", "라식/라섹 수술을 받았다.", "□라식/라섹 수술을 받았다. 몇 년 전? (   )", { followUp: { id: "years_ago", label: "몇 년 전?" } }),
-      check("head.eye_fatigue", "남들보다 눈피로가 쉽게 온다.", "□남들보다 안구피로가 쉽게 온다.",
+      check("head.anemia", "피 검사에서 빈혈이 있다는 말을 들었다.", "□혈액검사에서 빈혈이 있다고 한다.",
+        { hint: "빈혈: 피에서 산소를 나르는 성분이 부족함" }),
+      check("head.lasik", "시력을 고치는 라식이나 라섹 수술을 받았다.", "□라식/라섹 수술을 받았다. 몇 년 전? (   )", { followUp: { id: "years_ago", label: "몇 년 전?" } }),
+      check("head.eye_fatigue", "남들보다 눈이 쉽게 피곤해진다.", "□남들보다 안구피로가 쉽게 온다.",
         { noteSource: "안구피로를 쉬운 표현인 눈피로로 바꿈." }),
-      check("head.dry_eye", "눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다.", "□눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다."),
-      check("head.dry_throat", "목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다.", "□목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다."),
-      check("head.tonsil", "피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다.", "□피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다."),
-      check("head.throat_phlegm", "감기가 아닌데도 목에 가래가 걸린 듯 혹은 간질간질한 이물감이 있어서, 흠흠거리거나 잔기침을 자주 한다.",
+      check("head.dry_eye", "눈이 뻑뻑하고 흰자위가 잘 빨개지거나, 인공눈물을 눈에 넣는다.", "□눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다."),
+      check("head.dry_throat", "목구멍, 목젖 주변, 코 안쪽이 바짝 마를 때가 많다.", "□목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다."),
+      check("head.tonsil", "피곤하거나 감기가 오려 하면 목 안쪽, 특히 편도 쪽에서 먼저 증상이 나타난다.", "□피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다.",
+        { hint: "편도: 목 안쪽 양옆에 있는 부분" }),
+      check("head.throat_phlegm", "감기가 아닌데도 목에 가래가 걸린 것 같거나, 뭔가 걸린 듯 간질간질해서 흠흠거리거나 잔기침을 자주 한다.",
         "□감기가 아닌데도 목에 가래가 걸린 듯 혹은 간질간질한 이물감이 있어서, 흠흠거리거나 잔기침을 자주 한다."),
-      multi("head.rhinitis", "비염이 있다 — 증상", ["코막힘", "콧물", "재채기", "가려움"], "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)"),
-      single("head.rhinitis_season", "비염이 있다 — 불편한 때", ["기복이 있지만 사계절 내내 불편", "환절기에만 불편"], "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)")
+      check("head.rhinitis_has", "비염이 있다.", "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)",
+        { hint: "비염: 코 안에 염증이 생기는 병" }),
+      multi("head.rhinitis", "비염 때문에 나타나는 증상을 모두 골라 주세요.", ["코막힘", "콧물", "재채기", "가려움"], "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)",
+        { dependsOn: "head.rhinitis_has" }),
+      single("head.rhinitis_season", "비염으로 불편한 때", ["덜할 때도 있지만 일 년 내내 불편하다", "계절이 바뀔 때만 불편하다"], "□비염이 있다 (코막힘, 콧물, 재채기, 가려움 / 기복이 있지만 사계절 내내 불편, 환절기에만 불편)",
+        { dependsOn: "head.rhinitis_has" })
     ]},
 
-    { id: "body", title: "전신 (피부 · 근육)", page: 2, showIf: null, items: [
+    { id: "body", title: "온몸 (피부 · 근육)", page: 2, showIf: null, items: [
       check("body.bruise", "걸핏하면 멍이 잘 들고 오래 간다.", "□걸핏하면 멍이 잘 들고 오래 간다."),
-      check("body.metal_allergy", "금이 아닌 귀걸이나 악세사리를 하면 가렵거나 붉어진다.", "□금이 아닌 귀걸이나 악세사리를 하면 가렵거나 붉어진다."),
-      check("body.skin_sensitive", "피부가 예민해서 긁거나, 합성섬유가 닿거나, 파스를 붙이면 쉽게 붉어지고 가렵다.", "□피부가 예민해서 긁거나, 합성섬유가 닿거나, 파스를 붙이면 쉽게 붉어지고 가렵다."),
-      check("body.myalgia", "몸이 피곤하거나 수면 시간이 부족하면, 감기도 아닌데 근육통(몸살)이 잘 생긴다.", "□몸이 피곤하거나 수면 시간이 부족하면, 감기도 아닌데 근육통(몸살)이 잘 생긴다."),
-      multi("body.numb", "자주 저리거나 쥐(경련)가 나는 곳", ["손", "발"], "□(손, 발)이 자주 저리거나 쥐(경련)가 난다."),
-      multi("body.twitch", "근육이 자주 떨리고, 오래 지속되는 곳", ["눈꺼풀", "입 주위", "몸 어딘가"], "□(눈꺼풀, 입 주위, 몸 어딘가)의 근육이 자주 떨리고, 오래 지속된다.")
+      check("body.metal_allergy", "금이 아닌 귀걸이나 장신구를 하면 가렵거나 붉어진다.", "□금이 아닌 귀걸이나 악세사리를 하면 가렵거나 붉어진다."),
+      check("body.skin_sensitive", "피부가 예민해서 긁거나, 합성섬유가 닿거나, 파스를 붙이면 쉽게 붉어지고 가렵다.", "□피부가 예민해서 긁거나, 합성섬유가 닿거나, 파스를 붙이면 쉽게 붉어지고 가렵다.",
+        { hint: "합성섬유: 폴리에스테르나 나일론 같은 옷감" }),
+      check("body.myalgia", "피곤하거나 잠이 부족하면 감기가 아닌데도 몸살처럼 근육이 쑤시고 아플 때가 많다.", "□몸이 피곤하거나 수면 시간이 부족하면, 감기도 아닌데 근육통(몸살)이 잘 생긴다."),
+      multi("body.numb", "자주 저리거나 쥐가 나는 곳", ["손", "발"], "□(손, 발)이 자주 저리거나 쥐(경련)가 난다.",
+        { hint: "쥐가 난다: 근육이 갑자기 오그라든다" }),
+      multi("body.twitch", "근육이 자주 떨리고 오래가는 곳", ["눈꺼풀", "입 주위", "몸 어딘가"], "□(눈꺼풀, 입 주위, 몸 어딘가)의 근육이 자주 떨리고, 오래 지속된다.")
     ]},
 
-    { id: "joint", title: "관절", page: 2, showIf: null, items: [
+    { id: "joint", title: "관절이 아픈 곳", page: 2, showIf: null, items: [
       multi("joint.pain", "아픈 부위를 모두 표시", ["목", "어깨", "팔", "손목", "손가락", "다리", "무릎", "발목", "발가락", "등", "허리", "엉치", "턱관절"],
-        "아픈 부위를 모두 표시 (목, 어깨, 팔, 손목, 손가락 / 다리, 무릎, 발목, 발가락 / 등, 허리, 엉치 / 턱관절)")
+        "아픈 부위를 모두 표시 (목, 어깨, 팔, 손목, 손가락 / 다리, 무릎, 발목, 발가락 / 등, 허리, 엉치 / 턱관절)", { hint: "턱관절은 입을 벌리고 닫을 때 움직이는 귀 바로 앞부분이에요." })
     ]},
 
     { id: "flu", title: "감기", page: 2, showIf: null, items: [
       check("flu.frequent", "감기에 자주 걸린다.", "□감기에 자주 걸린다. → 1년에 대략 ____번", { followUp: { id: "per_year", label: "1년에 대략 몇 번?" } }),
-      multi("flu.type", "주로 심한 감기 증상", ["목감기", "열감기", "몸살감기", "코감기", "기침감기"], "· 주로 (목감기, 열감기, 몸살감기, 코감기, 기침감기) 증상이 심하다."),
-      single("flu.fever", "감기에 걸렸을 때 열은", ["고열", "보통", "미열"], "· 감기에 걸렸을 때 (고열, 보통, 미열)"),
+      multi("flu.type", "주로 심한 감기 증상", ["목감기", "열감기", "몸살감기", "코감기", "기침감기"], "· 주로 (목감기, 열감기, 몸살감기, 코감기, 기침감기) 증상이 심하다.",
+        { hint: "몸살감기: 몸이 쑤시고 아픈 감기" }),
+      single("flu.fever", "감기에 걸렸을 때 열은", ["열이 많이 난다", "보통", "열이 조금 난다"], "· 감기에 걸렸을 때 (고열, 보통, 미열)"),
       single("flu.appetite", "감기에 걸리면 입맛이", ["큰 변화 없다", "뚝 떨어진다", "텁텁하고 쓴맛이 난다"], "· 감기에 걸리면 입맛이 (큰 변화 없다, 뚝 떨어진다, 텁텁하고 쓴맛이 난다)")
     ]},
 
     /* ================= 2쪽 하단: 서술 ================= */
-    { id: "pattern", title: "몸 상태 패턴 · 기타", page: 2, showIf: null, items: [
-      text("pattern.worse", "평소 몸 상태가 나빠질 때(잠을 못 자거나, 스트레스를 많이 받거나, 과로 후) 나타나는 패턴은?",
+    { id: "pattern", title: "몸 상태에 대해 더 알려 주세요", page: 2, showIf: null, items: [
+      text("pattern.worse", "평소 몸 상태가 나빠지면 주로 어디가 어떻게 불편한가요? 잠을 못 잤거나 스트레스를 많이 받았거나 무리한 뒤에 나타나는 증상도 적어 주세요.",
         "◎ 평소 몸 상태가 나빠질 때(잠을 못 자거나, 스트레스를 많이 받거나, 과로 후) 나타나는 패턴은? (예, 체하고 머리가 아프다. 식은 땀이 나고 몸살기운이 생긴다. 식욕이 떨어지고 메슥거린다.)",
-        { multiline: true, hint: "예) 체하고 머리가 아프다. 식은 땀이 나고 몸살기운이 생긴다. 식욕이 떨어지고 메슥거린다." }),
-      text("pattern.key_factor", "본인의 하루 컨디션을 좌우하는 가장 중요한 요소가 있다면?",
+        { multiline: true, hint: "예) 체하고 머리가 아프다. 식은땀이 나고 몸살처럼 몸이 쑤신다. 입맛이 없고 속이 메슥거린다." }),
+      text("pattern.key_factor", "무엇이 하루 몸 상태에 가장 큰 영향을 주나요?",
         "◎ 본인의 하루 컨디션을 좌우하는 가장 중요한 요소가 있다면? (예, 대변만 잘 보면 컨디션이 좋습니다. 잠만 잘 자면 문제없어요.)",
-        { multiline: true, hint: "예) 대변만 잘 보면 컨디션이 좋습니다. 잠만 잘 자면 문제없어요." }),
-      text("pattern.other", "기타 본인의 몸 상태 중에 특이하거나 알아주었으면 하는 증상이 있다면 추가로 적어주세요.",
+        { multiline: true, hint: "예) 대변만 잘 보면 몸 상태가 좋습니다. 잠만 잘 자면 문제없어요." }),
+      text("pattern.other", "그 밖에 평소 몸 상태에서 특이하게 느끼는 점이나 원장님이 알아두었으면 하는 점을 적어 주세요.",
         "◎ 기타 본인의 몸 상태 중에 특이하거나 알아주었으면 하는 증상이 있다면 추가로 적어주세요.", { multiline: true })
     ]},
 
     /* ================= 3쪽: 본래 성격 (사회 생활 이전) ================= */
-    { id: "temper", title: "본래 성격 (사회 생활 이전)", page: 3, showIf: null,
-      note: "두 가지 중 본래(사회 생활 이전) 성격에 더 가까운 쪽을 골라 주세요.",
+    { id: "temper", title: "본래 성격 (직장 생활 등을 하기 전, 원래의 성격)", page: 3, showIf: null,
+      note: "두 가지 중 원래 성격에 더 가까운 쪽을 골라 주세요.",
       items: [
-      temper("temper.stress", "스트레스 받거나 기분이 안 좋으면", "외출하거나 일을 만들어 움직인다", "외출을 피하고 혼자 지낸다",
+      temper("temper.stress", "스트레스나 기분이 안 좋을 때", "스트레스를 받거나 기분이 안 좋으면 밖에 나가거나 일을 만들어 움직인다", "스트레스를 받거나 기분이 안 좋으면 외출을 되도록 피하고 혼자 지낸다",
         "스트레스 받거나 기분이 안 좋으면 □외출하거나 일을 만들어 움직인다.\n스트레스 받거나 기분이 안 좋으면 □외출을 피하고 혼자 지낸다."),
       temper("temper.pace", "성격의 속도", "급한 편", "느긋한 편",
         "□급한 편\n□느긋한 편"),
       temper("temper.patience", "참을성", "참을성이 부족한 편", "참을성이 많은 편",
         "□참을성이 부족한 편\n□참을성이 많은 편"),
-      temper("temper.social", "사람을 대할 때", "외향적", "내성적",
-        "□외향적\n□내성적"),
-      temper("temper.activity", "활동성", "활동적", "정적",
+      temper("temper.social", "사람을 대할 때", "외향적인 편", "내성적인 편",
+        "□외향적\n□내성적", false, "외향적인 편의 예는 사람들과 어울리는 자리에서 활발하게 지내는 모습이에요. 내성적인 편의 예는 사람들과 함께 있을 때 조용히 지내고 자기 이야기를 먼저 꺼내지 않는 모습이에요."),
+      temper("temper.activity", "활동성", "이것저것 하며 활동이 많은 편", "평소 활동이 적은 편",
         "□활동적\n□정적"),
-      temper("temper.initiative", "일을 할 때", "적극적", "소극적",
+      temper("temper.initiative", "일을 할 때", "적극적인 편", "소극적인 편",
         "□적극적\n□소극적"),
-      temper("temper.lead", "관계에서", "주도적", "의존적",
+      temper("temper.lead", "관계에서", "앞장서서 이끄는 편", "남에게 기대는 편",
         "□주도적\n□의존적"),
-      temper("temper.spirit", "기세", "강단이 있다", "기세가 약한 편",
+      temper("temper.spirit", "마음먹은 일을 할 때", "강단이 있는 편", "기세가 약한 편",
         "□강단이 있다\n□기세가 약한 편"),
       temper("temper.boldness", "결정할 때", "과감한 편", "소극적인 편",
         "□과감함\n□ 소극적"),
-      temper("temper.talk", "말수", "말이 많은 편", "말이 적고 과묵한 편",
+      temper("temper.talk", "말수", "말이 많은 편", "말이 적은 편",
         "□말이 많은 편\n□말이 적고 과묵한 편"),
       temper("temper.express", "감정 표현", "감정표현을 잘 하는 편", "감정표현을 잘 안 하는 편",
         "□감정표현을 잘 하는 편\n□감정표현을 잘 안하는 편"),
-      temper("temper.complaint", "불만이 있을 때", "담아두지 않고 바로바로 말하는 편", "표현하지 않고 참는 편",
+      temper("temper.complaint", "불만이 있을 때", "불만이 있으면 담아두지 않고 바로 말하는 편", "불만이 있어도 말하지 않고 참는 편",
         "□불만이 있으면 담아두지 않고 바로바로 말하는 편\n□불만이 있어도 표현하지 않고 참는 편"),
       temper("temper.anger", "화", "화를 잘 내는 편", "화를 좀처럼 내지 않는 편",
         "□화를 잘 내는 편\n□화를 좀처럼 내지 않는 편"),
@@ -1108,7 +1124,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         "□욱하는 성격", true),
       temper("temper.irritable", "짜증 · 신경질", "짜증·신경질을 잘 내는 편", "짜증·신경질을 잘 내지 않는 편",
         "□짜증 신경질을 잘 내는 편", true),
-      temper("temper.sensitive", "예민함", "예민한 편", "무던한 편",
+      temper("temper.sensitive", "예민함", "예민한 편", "예민한 편은 아니다",
         "□예민함", true),
       temper("temper.tense", "긴장", "긴장을 잘 하는 편", "긴장을 잘 하지 않는 편",
         "□긴장을 잘함", true),
@@ -1118,45 +1134,45 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         "□조급하고 여유가 없을 때가 많다.", true),
       temper("temper.anxious", "불안", "불안해질 때가 많다", "불안할 때가 별로 없다",
         "□불안해질 때가 많다.", true),
-      temper("temper.mood", "기분", "우울할 때가 많다", "대체로 기분이 밝은 편",
+      temper("temper.mood", "기분", "평소 우울한 편", "평소 우울한 편은 아니다",
         "□우울함", true),
-      temper("temper.sad", "슬픔", "슬픈 감정이 자주 든다", "슬픈 감정이 별로 들지 않는다",
+      temper("temper.sad", "슬픔", "평소 슬픈 마음이 드는 편", "평소 슬픈 마음이 드는 편은 아니다",
         "□슬픈 감정", true),
-      temper("temper.tearful", "눈물", "이유 없이 눈물이 날 때가 있다", "이유 없이 눈물이 나는 일은 없다",
+      temper("temper.tearful", "눈물", "이유 없이 눈물이 나는 편", "이유 없이 눈물이 나는 편은 아니다",
         "□이유없이 눈물이 난다.", true),
-      temper("temper.worth", "나에 대한 생각", "내가 무가치하다는 생각이 들 때가 많다", "나 자신을 가치 있게 여긴다",
+      temper("temper.worth", "나에 대한 생각", "내가 가치 없는 사람이라는 생각이 들 때가 많다", "내가 가치 없는 사람이라는 생각이 자주 들지는 않는다",
         "□내가 무가치하다는 생각이 들 때가 많다.", true),
-      temper("temper.meaning", "삶", "삶이 재미가 없고 무의미하다", "삶이 대체로 재미있고 의미 있다",
+      temper("temper.meaning", "삶", "사는 게 재미없고 의미도 없다고 느낀다", "사는 게 재미도 없고 의미도 없다는 생각은 하지 않는다",
         "□삶이 재미가 없고 무의미하다.", true),
-      temper("temper.feelings", "감정의 생생함", "희로애락의 감정이 메말라 버린 것 같다", "감정을 생생하게 느낀다",
+      temper("temper.feelings", "감정의 생생함", "기쁨이나 슬픔 같은 감정이 메말라 버린 것 같다", "기쁨, 화, 슬픔 같은 감정이 메말랐다고 느끼지는 않는다",
         "□희로애락의 감정이 메말라 버린 것 같다.", true),
-      temper("temper.principled", "옳고 그름", "시비가 분명한 편", "시비를 잘 따지지 않는 편",
+      temper("temper.principled", "옳고 그름", "무엇이 옳고 그른지 내 기준이 뚜렷한 편", "무엇이 옳고 그른지 내 기준이 뚜렷하지 않은 편",
         "□시비가 분명한 편", true),
-      temper("temper.likes", "호불호", "호불호가 분명하고 좋고 싫은 사람이 구분된다", "호불호가 크게 없는 편",
+      temper("temper.likes", "좋고 싫음", "좋고 싫음이 분명하고, 사람에 대해서도 좋고 싫음이 뚜렷하다", "좋고 싫음이 뚜렷하다고 느끼지 않거나, 사람을 좋다 싫다 뚜렷이 나누지 않는 편",
         "□호불호가 분명한 편, 좋고 싫은 사람이 구분된다.", true),
-      temper("temper.pride", "자존감", "자존감이 강해서 무시당하면 참지 못한다", "무시당해도 크게 개의치 않는다",
+      temper("temper.pride", "자존감", "자존감이 강해서 무시당하면 참지 못한다", "무시당해도 크게 신경 쓰지 않는다",
         "□자존감이 강하여 무시 당하면 참지 못한다.", true),
-      temper("temper.competitive", "승부", "지기 싫어한다", "승부에 크게 연연하지 않는다",
+      temper("temper.competitive", "승부", "지기 싫어한다", "이기거나 지는 데 크게 신경 쓰지 않는다",
         "□지기 싫어한다.", true),
-      temper("temper.finish", "해야 할 일", "끝을 보는 편", "하다가 그만둘 때가 많은 편",
+      temper("temper.finish", "해야 할 일", "해야 할 일은 끝까지 하는 편", "해야 할 일을 끝까지 해내는 편은 아니다",
         "□해야 할 일은 끝을 보는 편", true),
-      temper("temper.decisive", "맺고 끊기", "맺고 끊는 것이 분명한 편", "맺고 끊는 것이 어려운 편",
+      temper("temper.decisive", "맺고 끊기", "맺고 끊는 것이 분명한 편", "맺고 끊는 것이 분명한 편은 아니다",
         "□맺고 끊는 것이 분명한 편", true),
       temper("temper.worry", "걱정", "걱정을 많이 하는 편", "걱정이 별로 없는 편",
         "□걱정을 많이 하는 편", true),
       temper("temper.health_worry", "건강 걱정", "내 몸의 건강이나 병에 대해 걱정을 많이 하는 편", "건강 걱정은 별로 하지 않는 편",
         "□내 몸의 건강이나 병에 대해 격정을 많이 하는 편", true),
-      temper("temper.suspicious", "의심", "의심이 많은 편", "남을 잘 믿는 편",
+      temper("temper.suspicious", "의심", "의심이 많은 편", "의심이 많은 편은 아니다",
         "□의심이 많은 편", true),
       temper("temper.startle", "놀람", "잘 놀라는 편", "잘 놀라지 않는 편",
         "□잘 놀라는 편", true),
-      temper("temper.fear", "겁", "남보다 유달리 겁이 많은 편", "겁이 별로 없는 편",
+      temper("temper.fear", "겁", "남보다 유달리 겁이 많은 편", "남들보다 특별히 겁이 많은 편은 아니다",
         "□남보다 유달리 겁이 많은 편", true),
-      temper("temper.horror", "무서운 장면", "TV·영화의 무서운 장면을 절대 못 본다", "무서운 장면도 잘 보는 편",
+      temper("temper.horror", "무서운 장면", "TV나 영화의 무서운 장면을 절대 못 본다", "TV나 영화의 무서운 장면을 아예 못 보는 정도는 아니다",
         "□TV 영화 무서운 장면을 절대 못본다.", true),
-      temper("temper.phobia", "무서운 대상", "특정 대상이나 상황이 심하게 무섭다", "특별히 무서운 대상이나 상황은 없다",
+      temper("temper.phobia", "무서운 대상", "몹시 무서워하는 것이나 상황이 따로 있다", "몹시 무서워하는 것이나 상황은 따로 없다",
         "□특정 대상이나 상황이 심하게 무섭다.", true),
-      temper("temper.separation", "어릴 때", "엄마와 떨어지면 분리불안이 심했다", "엄마와 떨어져도 잘 지냈다",
+      temper("temper.separation", "어릴 때", "어릴 때 엄마와 떨어지면 많이 불안해했다", "어릴 때 엄마와 떨어져도 크게 불안해하지 않았다",
         "□어릴 때 엄마와 떨어지면 분리불안이 심했다.", true)
     ]}
   ];
@@ -1229,6 +1245,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         if (it.id.split(".")[0] !== s.id) errors.push("id prefix != section " + where);
         if (!TYPES[it.type]) errors.push("bad type " + where);
         if (!it.label || !it.source) errors.push("label/source missing " + where);
+        if ("hideLabel" in it && typeof it.hideLabel !== "boolean") errors.push("hideLabel must be boolean " + where);
         if (it.type === "single" || it.type === "multi") {
           if (!Array.isArray(it.options) || it.options.length < 2) errors.push("options " + where);
           else if (new Set(it.options).size !== it.options.length) errors.push("duplicate option " + where);
@@ -1252,7 +1269,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         if (it.followUp && !(it.followUp.id && it.followUp.label)) errors.push("followUp " + where);
         if ("unsure" in it && typeof it.unsure !== "boolean") errors.push("unsure must be boolean " + where);
         if (s.id === "temper" && !(it.type === "single" && Array.isArray(it.options) &&
-            it.options.length === 2 && it.unsure === false)) errors.push("temper items must be single with two options and unsure:false " + where);
+            it.options.length === 2 && it.unsure === false && it.hideLabel === true)) {
+          errors.push("temper items must be single with two options, unsure:false and hideLabel:true " + where);
+        }
         checkShowIf(it.showIf, where);
         if (it.showIf) itemShowIf.push(it.id);
         if (it.dependsOn && !ids[it.dependsOn]) errors.push("dependsOn must reference an earlier item " + where);
@@ -1925,7 +1944,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     destroyMotions();
     state.screen = screen;
     var html = RENDER[screen]();
-    screenEl.className = "screen" + (opts.cls ? " " + opts.cls : "");
+    screenEl.className = "screen" + (screen === "intake" ? " screen-intake" : "") + (opts.cls ? " " + opts.cls : "");
     screenEl.innerHTML = '<div class="enter screen-body" style="display:flex;flex-direction:column;flex:1">' + html + "</div>";
     if (!opts.keepScroll) window.scrollTo(0, 0);
     document.getElementById("topbar").querySelector(".home-btn").hidden = (screen === "start" || screen === "saving" || screen === "done");
@@ -1951,9 +1970,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<h1 class="title" tabindex="-1" data-focus>안녕하세요.<br>몸 상태를 편하게<br>체크해 보세요.</h1>' +
         '<p class="lead">간단한 질문에 답하시면, 진료 전에 원장님이 참고하실 수 있도록 결과가 전달됩니다.</p>' +
         '<ul class="points">' +
-        "<li>" + I.check + "<span>질문마다 <span class=\"nw\">「예」</span> 또는 <span class=\"nw\">「아니요」만</span> 누르시면 돼요.</span></li>" +
+        "<li>" + I.check + "<span>질문에 맞는 답을 눌러 주세요.</span></li>" +
         "<li>" + I.check + "<span>문진표와 체크리스트 중 필요한 것만 골라 작성해요.</span></li>" +
-        "<li>" + I.check + "<span>잘못 누르셔도 <span class=\"nw\">「이전 문항」으로</span> 돌아가 고칠 수 있어요.</span></li>" +
+        "<li>" + I.check + "<span>앞에서 답한 내용은 돌아가서 고칠 수 있어요.</span></li>" +
         "</ul>" +
         '<div class="font-pick card"><h2>글씨 크기를 골라 주세요 (화면 맨 위에서도 바꿀 수 있어요)</h2><div class="opts">' + fp + "</div></div>" +
         '<button type="button" class="btn btn-primary btn-lg btn-block" style="margin-left:auto;margin-right:auto" data-action="start" data-testid="start"><span>시작하기</span>' + I.next + "</button>" +
@@ -2194,6 +2213,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function intakePages(sections) {
     var pages = [];
     (sections || visSections()).forEach(function (entry, index) {
+      var pageSize = entry.section.pageSize || INTAKE_PAGE_SIZE;
       var groups = [], grouped = new Map(), sectionPages = [];
       entry.items.forEach(function (it) {
         var key = it.group;
@@ -2208,7 +2228,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       var page = [], count = 0;
       groups.forEach(function (group) {
         // 생리 전후 묶음은 한 페이지에 둔다.
-        if (count && count + group.items.length > INTAKE_PAGE_SIZE) {
+        if (count && count + group.items.length > pageSize) {
           sectionPages.push(page);
           page = []; count = 0;
         }
@@ -2231,17 +2251,18 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     }).join("");
     return '<div class="items">' + html + "</div>";
   }
-  function optButtons(id, part, options, value, multi, label) {
+  function optButtons(id, part, options, value, multi, label, hintAttr) {
     var key = part ? id + "-" + part : id;
-    return '<div class="opts-grid" role="group" aria-label="' + esc(label) + '">' + options.map(function (o, i) {
+    return '<div class="opts-grid" role="group" aria-label="' + esc(label) + '"' + (hintAttr || "") + '>' + options.map(function (o, i) {
       var on = multi ? (Array.isArray(value) && value.indexOf(o) >= 0) : value === o;
       return '<button type="button" class="opt" data-action="i-opt" data-item="' + esc(id) + '"' + (part ? ' data-part="' + esc(part) + '"' : "") + ' data-i="' + i + '" data-testid="opt-' + esc(key) + "-" + i + '" aria-pressed="' + on + '">' +
         '<span class="ck">' + I.check + "</span><span>" + questionHtml(o) + "</span></button>";
     }).join("") + "</div>";
   }
-  function numericValue(raw) {
+  function numericValue(raw, def) {
     var text = raw.trim();
     if (!text) return undefined;
+    if (def.step < 1) text = text.replace(",", ".");
     return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text) ? Number(text) : NaN;
   }
   function isAlcoholAmount(id) {
@@ -2273,10 +2294,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     var a = state.intake[id], errorId = "num-error-" + key;
     var raw = a && a.raw && a.raw[part || "value"];
     var text = raw !== undefined ? raw : (typeof v === "number" ? String(v) : "");
-    var error = numericError(raw !== undefined ? numericValue(raw) : v, def);
-    return '<div class="num-row">' +
+    var error = numericError(raw !== undefined ? numericValue(raw, def) : v, def);
+    return '<div class="num-row' + (def.unit ? " has-unit" : "") + '">' +
       '<button type="button" class="btn btn-secondary num-btn" data-action="i-step" data-d="-1" data-item="' + esc(id) + '"' + pa + ' data-testid="num-minus-' + esc(key) + '" aria-label="줄이기">' + I.minus + "</button>" +
-      '<input class="input num" type="text" inputmode="' + (def.strictStep === true && Number.isInteger(def.step) ? "numeric" : "decimal") + '" autocomplete="off" data-num="' + esc(id) + '"' + pa + ' data-testid="item-' + esc(key) + '" value="' + esc(text) + '" aria-label="' + esc(label) + '" aria-describedby="' + esc(errorId) + '" aria-invalid="' + !!error + '">' +
+      '<input class="input num" type="text" inputmode="' + (def.step < 1 ? "decimal" : "numeric") + '" autocomplete="off" data-num="' + esc(id) + '"' + pa + ' data-testid="item-' + esc(key) + '" value="' + esc(text) + '" aria-label="' + esc(label) + '" aria-describedby="' + esc(errorId) + '" aria-invalid="' + !!error + '">' +
       (def.unit ? '<span class="unit">' + esc(def.unit) + "</span>" : "") +
       '<button type="button" class="btn btn-secondary num-btn" data-action="i-step" data-d="1" data-item="' + esc(id) + '"' + pa + ' data-testid="num-plus-' + esc(key) + '" aria-label="늘리기">' + I.plus + "</button></div>" +
       '<p class="hint num-error" id="' + esc(errorId) + '" aria-live="polite">' + esc(error) + "</p>";
@@ -2286,10 +2307,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     for (var h = 0; h < 24; h++) opts += '<option value="' + h + '"' + (v === h ? " selected" : "") + ">" + h + "시 (" + (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시)</option>";
     return '<select class="input sel" data-time="' + esc(id) + '"' + (part ? ' data-part="' + esc(part) + '"' : "") + ' data-testid="item-' + esc(key) + '" aria-label="' + esc(label) + '">' + opts + "</select>";
   }
-  function textCtl(id, part, def, v, label) {
+  function textCtl(id, part, def, v, label, hintAttr) {
     var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
-    var ph = def.hint ? ' placeholder="' + esc(def.hint) + '"' : "";
-    var aria = ' aria-label="' + esc(label) + '"';
+    var ph = part && def.hint ? ' placeholder="' + esc(def.hint) + '"' : "";
+    var aria = ' aria-label="' + esc(label) + '"' + (hintAttr || "");
     return def.multiline ?
       '<textarea class="input area" rows="3" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="1000">' + esc(v || "") + "</textarea>" :
       '<input class="input" type="text" autocomplete="off" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="300" value="' + esc(v || "") + '">';
@@ -2297,16 +2318,20 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function renderItem(it) {
     if (it.type === "note") return '<p class="it-note">' + I.info + "<span>" + questionHtml(it.label) + "</span></p>";
     var a = state.intake[it.id] || {}, v = a.v, answered = itemAnswered(it, a);
+    var hintId = esc("it-hint-" + it.id);
+    var hint = it.hint ? '<p class="hint it-hint" id="' + hintId + '">' + questionHtml(it.hint) + "</p>" : "";
+    var hintAttr = it.hint ? ' aria-describedby="' + hintId + '"' : "";
+    if (it.note) hint += '<p class="note-box">' + I.info + "<span>" + questionHtml(it.note) + "</span></p>";
     var body = "", head = "";
     if (it.type === "check") {
-      body = '<button type="button" class="it-check" role="checkbox" data-action="i-check" data-item="' + esc(it.id) + '" data-testid="item-' + esc(it.id) + '" aria-checked="' + (v === true) + '">' +
+      head = '<button type="button" class="it-check" role="checkbox" data-action="i-check" data-item="' + esc(it.id) + '" data-testid="item-' + esc(it.id) + '" aria-checked="' + (v === true) + '"' + hintAttr + '>' +
         '<span class="tick">' + I.check + '</span><span class="it-check-t">' + questionHtml(it.label) + "</span></button>";
     } else {
-      head = '<p class="it-q">' + questionHtml(it.label) + "</p>";
-      if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi", it.label);
+      if (!it.hideLabel) head = '<p class="it-q">' + questionHtml(it.label) + "</p>";
+      if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi", it.label, hintAttr);
       else if (it.type === "number") body = numberCtl(it.id, null, it, v, it.label);
       else if (it.type === "time") body = timeCtl(it.id, null, v, it.label);
-      else if (it.type === "text") body = textCtl(it.id, null, it, v, it.label);
+      else if (it.type === "text") body = textCtl(it.id, null, it, v, it.label, hintAttr);
       else if (it.type === "compound") {
         var cv = v || {};
         var parts = it.parts || [];
@@ -2323,8 +2348,6 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         }
       }
     }
-    var hint = (it.hint && it.type !== "text" ? '<p class="hint it-hint">' + questionHtml(it.hint) + "</p>" : "") +
-      (it.note ? '<p class="note-box">' + I.info + "<span>" + questionHtml(it.note) + "</span></p>" : "");
     var fu = it.followUp && answered ? '<div class="fu"><label class="part-lbl" for="fu-' + esc(it.id) + '">' + esc(it.followUp.label || "") + "</label>" +
       '<input class="input" id="fu-' + esc(it.id) + '" type="text" autocomplete="off" maxlength="200" data-fu="' + esc(it.id) + '" data-testid="fu-' + esc(it.id) + '" value="' + esc(a.f || "") + '"></div>' : "";
     var uns = hasUnsure(it) ? '<div class="unsure-row"><button type="button" class="unsure-btn" data-action="i-unsure" data-item="' + esc(it.id) + '" data-testid="unsure-' + esc(it.id) + '" aria-pressed="' + !!a.u + '">' +
@@ -2676,7 +2699,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     "sec-prev": function () { if (state.sec > 0) { state.sec--; go("intake"); } else go("pick"); },
     "i-check": function (el) {
       var id = el.getAttribute("data-item"), a = ia(id);
-      if (a.v === true) delete a.v; else { a.v = true; a.u = false; }
+      if (a.v === true) {
+        delete a.v;
+        delete a.f;
+      } else { a.v = true; a.u = false; }
       refreshCard(id);
     },
     "i-opt": function (el) {
@@ -2699,23 +2725,26 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       if (!it || !hasUnsure(it)) return;
       var a = ia(id);
       a.u = !a.u;
-      if (a.u) delete a.v;
+      if (a.u) {
+        delete a.v;
+        delete a.f;
+      }
       refreshCard(id);
     },
     "i-step": function (el) {
       var id = el.getAttribute("data-item"), part = el.getAttribute("data-part"), it = itemById(id); if (!it) return;
       var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it; if (!def) return;
       var step = +def.step || 1, min = def.min != null ? +def.min : 0, max = def.max != null ? +def.max : 9999;
-      var inp = el.parentNode.querySelector("input"), cur = numericValue(inp.value), dir = +el.getAttribute("data-d");
-      if (def.strictStep === true && Number.isFinite(cur)) {
-        var steps = (cur - min) / step;
-        var nearest = Math.round(steps);
-        var base = Math.abs(steps - nearest) <= 1e-9 ? nearest : (dir > 0 ? Math.floor(steps) : Math.ceil(steps));
-        cur = min + base * step;
+      var inp = el.parentNode.querySelector("input"), cur = numericValue(inp.value, def), dir = +el.getAttribute("data-d");
+      if (cur === undefined && dir < 0) return;
+      var nv = dir > 0 && min <= 0 ? step : min;
+      if (Number.isFinite(cur)) {
+        var steps = (cur - min) / step, nearest = Math.round(steps);
+        if (Math.abs(steps - nearest) <= Number.EPSILON * Math.max(1, Math.abs(steps)) * 4) steps = nearest;
+        var next = dir > 0 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1;
+        nv = min + next * step;
       }
-      var nv = Number.isFinite(cur) ? cur + step * dir : (dir > 0 ? Math.max(min, step) : min);
-      var precision = Math.min(100, Math.max(decimalPlaces(cur), decimalPlaces(step)));
-      nv = Math.min(max, Math.max(min, +nv.toFixed(precision)));
+      nv = Math.min(max, Math.max(min, +nv.toFixed(Math.min(100, decimalPlaces(step)))));
       inp.value = nv;
       intakeInput(inp);
     },
@@ -2867,7 +2896,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     } else if ((id = t.getAttribute("data-num"))) {
       part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
       var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it;
-      var n = numericValue(t.value), error = numericError(n, def), rawKey = part || "value";
+      var n = numericValue(t.value, def), error = numericError(n, def), rawKey = part || "value";
       if (error) n = undefined;
       if (error) (a.raw || (a.raw = {}))[rawKey] = t.value;
       else if (a.raw) delete a.raw[rawKey];
