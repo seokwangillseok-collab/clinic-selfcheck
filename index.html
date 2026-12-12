@@ -453,6 +453,9 @@ html { scroll-padding-top: 84px; }
 .opt .ck svg { width: 100%; height: 100%; }
 .opt[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .opt[aria-pressed="true"] .ck { display: inline-block; }
+.temper-item .opts-grid { grid-template-columns: minmax(0, 1fr); }
+.temper-item .opt { min-height: 64px; padding: .55em .65em; }
+.temper-item .ck { flex: none; }
 .num-row { display: flex; align-items: center; gap: 8px; margin-top: .6rem; max-width: 22rem; min-width: 0; }
 .num-btn { min-width: 56px; width: 56px; flex: none; padding: 0; font-size: 1.2rem; }
 .num-btn svg { width: 1.1em; height: 1.1em; }
@@ -467,6 +470,12 @@ html { scroll-padding-top: 84px; }
 .part { min-width: 0; }
 .part-lbl { display: block; font-weight: 700; color: var(--ink-soft); font-size: .9rem; margin-bottom: .2rem; }
 .part .num-row, .part .opts-grid, .part .input.sel { margin-top: 0; }
+.amount-unit { align-items: start; }
+.it-q:has(~ .amount-unit) { text-wrap: balance; }
+.amount-unit .opts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 22rem; }
+.amount-unit .opt { padding-inline: .25em; }
+.amount-unit .ck { flex: none; }
+.amount-error { margin-top: .35rem; }
 .fu { margin-top: .7rem; padding-top: .6rem; border-top: 1px dashed var(--line); }
 .unsure-row { display: flex; justify-content: flex-end; margin-top: .4rem; }
 .unsure-btn {
@@ -487,20 +496,9 @@ html { scroll-padding-top: 84px; }
 .note-box svg { flex: none; width: 1.15em; height: 1.15em; margin-top: .2em; color: var(--lv2); }
 .grp { display: grid; gap: .8rem; padding: .9rem; border-radius: var(--radius); background: rgba(225, 235, 200, .45); border: 1px solid #D5E2B8; }
 .grp-title { font-weight: 700; color: var(--primary-ink); }
-.pair-row { padding: .5rem .9rem; }
-.pair-cols { display: grid; grid-template-columns: minmax(0, 1fr); }
-.pair-cols.independent { row-gap: .4rem; }
-.pair-or { text-align: center; font-size: .8rem; font-weight: 700; color: var(--ink-soft); padding: .15rem 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); margin: .2rem 0; }
-.it-card.compact { padding: .25rem 0; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.it-card.compact + .it-card.compact { border-top: 1px dashed var(--line); }
-.it-card.compact > .it-check { flex: 1 1 10rem; }
-.it-card.compact > .unsure-row { margin-top: 0; }
-.it-card.compact > .it-q, .it-card.compact > .opts-grid, .it-card.compact > .note-box, .it-card.compact > .it-hint { flex-basis: 100%; }
-.it-card.compact.is-unsure { background: #FCF6E8; border-radius: 12px; }
 @media (min-width: 640px) {
-  .pair-cols { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .8rem; }
-  .pair-cols.independent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pair-or { border: 0; border-left: 1px dashed var(--line); border-right: 1px dashed var(--line); padding: 0 .5rem; display: flex; align-items: center; margin: 0; }
+  .temper-item .opts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .amount-unit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- 반응형 ---------- */
@@ -773,8 +771,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
  * PDF 위치 ↔ 문항 id 대조표: docs/INTAKE-MAP.md
  *
  * 문항 공통 필드: id(<영역>.<slug>, 고유·안정), type, label, source, [options], [unsure], [hint], [note],
- *   [followUp {id,label}], [unit,min,max,step], [parts], [multiline], [group], [dependsOn], [showIf {field,eq}]
- *   note: 원문 PDF에 있는 환자용 안내문만(화면 표시). noteSource: 전사·편집자 메모(화면에 표시하지 않음).
+ *   [followUp {id,label}], [unit,min,max,step,strictStep], [parts], [multiline], [group], [dependsOn], [showIf {field,eq|ne|in} or array]
+ *   note: 환자용 안내문(화면 표시). noteSource: 전사·편집자 메모(화면에 표시하지 않음).
  *   dependsOn: 원문에서 화살표(→)로 이어지는 하위 질문 — 그 문항이 선택됐을 때 보여 주면 자연스럽다(UI 선택).
  *
  * 자가 점검: node src/data/intake.js --check
@@ -797,6 +795,19 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function text(id, label, source, extra) { return assign({ id: id, type: "text", label: label, source: source }, extra); }
   function compound(id, label, parts, source, extra) { return assign({ id: id, type: "compound", label: label, parts: parts, source: source }, extra); }
   function assign(o, extra) { if (extra) for (var k in extra) o[k] = extra[k]; return o; }
+  function temper(id, label, left, right, source, authoredOpposite) {
+    var extra = { unsure: false };
+    if (authoredOpposite) extra.noteSource = "반대 문항은 편집자 작성";
+    return single(id, label, [left, right], source, extra);
+  }
+  function alcoholParts() {
+    return [
+      { id: "amount", type: "number", label: "", unit: "", min: 0, max: 50, step: 0.5, strictStep: true },
+      { id: "unit", type: "single", label: "", options: ["잔", "병", "캔"] }
+    ];
+  }
+  var ALCOHOL_SOURCE = "· 술 1주일에 ____번 (많이, 조금) 마신다.";
+  var COLD_PARTS_SOURCE = "· (손, 발, 아랫배)가 차다.";
   var WHEN = { id: "when", label: "언제?" };
   var WOMEN = { field: "patient.sex", eq: "여성" }; // 문항 단위 조건부 표시(영역 showIf와 같은 모양)
 
@@ -818,8 +829,22 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
     /* ================= 1쪽 표 ================= */
     { id: "coldheat", title: "추위 · 더위", page: 1, showIf: null, items: [
-      single("coldheat.cold_degree", "추위를 타는 정도", ["약간", "보통", "많이", "어마어마하게"], "· 추위를 (약간, 보통, 많이, 어마어마하게) 탄다."),
-      multi("coldheat.cold_parts", "차가운 곳", ["손", "발", "아랫배"], "· (손, 발, 아랫배)가 차다."),
+      single("coldheat.cold_degree", "추위를 타는 정도", ["타지 않음", "약간", "보통", "많이"], "· 추위를 (약간, 보통, 많이, 어마어마하게) 탄다.",
+        { noteSource: "추위를 타지 않는 경우도 응답할 수 있도록 정도 선택지를 조정." }),
+      single("coldheat.heat_degree", "더위를 타는 정도", ["타지 않음", "약간", "보통", "많이"], "· 더위를 (약간, 보통, 많이, 어마어마하게) 탄다.",
+        { noteSource: "추위와 더위의 정도를 연달아 묻고, 더위를 타지 않는 경우도 표시할 수 있도록 선택지를 조정." }),
+      single("coldheat.lean", "추위와 더위를 둘 다 크게 타지 않는다면, 그래도 어느 쪽을 더 타는 편인가요?", ["추위", "더위"],
+        "추위 더위 크게 타지 않는 분이라면 → 그래도 굳이 말하자면 (추위, 더위)를 좀 더 탄다.", {
+          showIf: [
+            { field: "coldheat.cold_degree", in: ["타지 않음", "약간"] },
+            { field: "coldheat.heat_degree", in: ["타지 않음", "약간"] }
+          ],
+          noteSource: "추위와 더위를 모두 크게 타지 않는다고 답한 경우에만 표시."
+        }),
+      check("coldheat.cold_any", "손, 발, 아랫배 중에 찬 곳이 있다.", COLD_PARTS_SOURCE,
+        { noteSource: "찬 부위를 고르기 전에 해당 여부를 먼저 확인." }),
+      multi("coldheat.cold_parts", "찬 곳을 모두 골라 주세요", ["손", "발", "아랫배"], COLD_PARTS_SOURCE,
+        { dependsOn: "coldheat.cold_any", noteSource: "찬 곳이 있다고 답한 경우에만 부위 선택지를 표시." }),
       check("coldheat.socks", "겨울에 양말을 신고 잘 때가 많다.", "□겨울에 양말을 신고 잘 때가 많다."),
       check("coldheat.heating_pad", "날씨가 추우면 전기장판을 켜는 것을 좋아한다.", "□날씨가 추우면 전기장판을 켜는 것을 좋아한다."),
       check("coldheat.no_fan", "여름에도 선풍기나 에어컨이 싫다.", "□여름에도 선풍기나 에어컨이 싫다."),
@@ -829,9 +854,6 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       check("coldheat.postcoital_pain", "성관계 후 하복통이나 골반통이 있다.", "□성관계 후 하복통이나 골반통이 있다.", { showIf: WOMEN }),
       multi("coldheat.lower_abd", "생리기간이 아닐 때도", ["아랫배가 뭉치거나 아플 때가 있다", "아랫배에 핫팩을 자주 한다"],
         "· 생리기간이 아닐 때도 (아랫배가 뭉치거나 아플 때가 있다, 아랫배에 핫팩을 자주 한다)", { showIf: WOMEN }),
-      single("coldheat.lean", "추위 더위 크게 타지 않는 분이라면 → 그래도 굳이 말하자면 좀 더 타는 쪽은?", ["추위", "더위"],
-        "추위 더위 크게 타지 않는 분이라면 → 그래도 굳이 말하자면 (추위, 더위)를 좀 더 탄다."),
-      single("coldheat.heat_degree", "더위를 타는 정도", ["약간", "보통", "많이", "어마어마하게"], "· 더위를 (약간, 보통, 많이, 어마어마하게) 탄다."),
       check("coldheat.warm_hands", "손발이 따뜻한 편이다.", "□손발이 따뜻한 편이다."),
       check("coldheat.hot_hands", "(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다.", "□(여름에는) 손발이 따뜻한 정도가 아니라 열이 나고 화끈거린다."),
       check("coldheat.cool_sleep", "따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다.", "□따뜻한 잠자리보다는 차라리 서늘하게 자야 몸이 더 편하고 컨디션이 좋다."),
@@ -863,22 +885,31 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     { id: "taste", title: "기호 (음식 · 술 · 담배)", page: 1, showIf: null, items: [
       check("taste.sweets", "단 것, 군것질을 매우 좋아한다.", "□단 것, 군것질을 매우 좋아한다."),
       multi("taste.flavors", "유난히 좋아하는 맛", ["매운 것", "짠 것", "신 것", "쓴 것"], "· (매운 것, 짠 것, 신 것, 쓴 것)을 유난히 좋아한다."),
-      compound("taste.alcohol", "술", [
-        { id: "per_week", type: "number", label: "1주일에", unit: "번", min: 0, max: 21, step: 1 },
-        { id: "amount", type: "single", label: "마시는 양", options: ["많이", "조금"] }
-      ], "· 술 1주일에 ____번 (많이, 조금) 마신다."),
+      check("taste.drinks", "술을 마신다.", ALCOHOL_SOURCE,
+        { unsure: false, noteSource: "음주 여부를 먼저 확인하고 음주하는 경우에만 상세 문항을 표시." }),
+      num("taste.alcohol_freq", "1주일에 마시는 횟수", "번", 0, 21, 1, ALCOHOL_SOURCE,
+        { dependsOn: "taste.drinks", strictStep: true, noteSource: "주간 음주 횟수를 독립 문항으로 분리." }),
+      multi("taste.alcohol_kind", "주로 마시는 술", ["소주", "맥주", "막걸리", "와인", "양주", "기타"], ALCOHOL_SOURCE,
+        { dependsOn: "taste.drinks", unsure: false, noteSource: "주로 마시는 술의 종류를 추가로 확인." }),
+      compound("taste.alcohol_usual", "보통 한 번에 마시는 양", alcoholParts(), ALCOHOL_SOURCE,
+        { dependsOn: "taste.drinks", hint: "예) 소주 1병, 맥주 3캔", noteSource: "평소 음주량을 수치와 단위로 확인." }),
+      compound("taste.alcohol_max", "가장 많이 마셨을 때의 양", alcoholParts(), ALCOHOL_SOURCE,
+        { dependsOn: "taste.drinks", noteSource: "가장 많이 마셨을 때의 음주량을 별도로 확인." }),
       num("taste.smoking", "담배 하루", "갑", 0, 5, 0.5, "· 담배 하루 ____갑 피운다."),
       multi("taste.alcohol_intolerance", "술을 조금만 마셔도 몸이 불편해진다", ["얼굴 몸이 붉어진다", "가슴이 두근거린다", "금방 취한다"],
         "□술을 조금만 마셔도 몸이 불편해진다 (얼굴 몸이 붉어진다, 가슴이 두근거린다, 금방 취한다)"),
-      check("taste.liver_enzyme", "간수치가 높다.", "□간수치가 높다."),
+      check("taste.liver_enzyme", "간수치가 높다는 소견을 듣거나 진단을 받은 적이 있다.", "□간수치가 높다.",
+        { noteSource: "간수치에 관한 소견이나 진단을 들은 경험으로 문구를 명확히 함." }),
       check("taste.fatty_liver", "지방간이 있다.", "□지방간이 있다."),
-      multi("taste.hepatitis", "만성 간염이 있다.", ["B형", "C형"], "□만성 (B형, C형) 간염이 있다.")
+      multi("taste.hepatitis", "만성 간염이 있거나 간염 보균자이다.", ["B형", "C형", "보균자"], "□만성 (B형, C형) 간염이 있다.",
+        { noteSource: "간염 보균 여부도 표시할 수 있도록 문구와 선택지를 추가." })
     ]},
 
     { id: "digest", title: "식욕 · 소화", page: 1, showIf: null, items: [
       num("digest.meals", "하루 식사", "끼", 0, 6, 1, "· 하루 ____끼"),
       single("digest.appetite", "평소 식욕이", ["없다", "보통", "좋다"], "· 평소 식욕이 (없다, 보통, 좋다)"),
-      single("digest.amount", "먹는 양이", ["적다", "보통", "많다"], "· 먹는 양이 (적다, 보통, 많다)"),
+      single("digest.amount", "먹는 양 (밥 1공기 기준)", ["적다 (1공기보다 적게)", "보통 (1공기 정도)", "많다 (1공기보다 많이)"], "· 먹는 양이 (적다, 보통, 많다)",
+        { noteSource: "응답 기준을 밥 1공기로 제시." }),
       single("digest.function", "평소 위(胃; 윗배) 소화기능이", ["나쁜 편", "보통", "좋은 편"], "· 평소 위(胃; 윗배) 소화기능이 (나쁜 편, 보통, 좋은 편)"),
       single("digest.indigestion", "체하는 정도", ["자주 체한다.", "더부룩한 경우는 종종 있지만 체하지는 않는다.", "더부룩한 경우도 거의 없고 체하지도 않는다."],
         "□자주 체한다.   □더부룩한 경우는 종종 있지만 체하지는 않는다.   □더부룩한 경우도 거의 없고 체하지도 않는다."),
@@ -999,7 +1030,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       check("head.dizzy", "자주 어지럽다.", "□자주 어지럽다. 언제? (   )", { followUp: WHEN }),
       check("head.anemia", "혈액검사에서 빈혈이 있다고 한다.", "□혈액검사에서 빈혈이 있다고 한다."),
       check("head.lasik", "라식/라섹 수술을 받았다.", "□라식/라섹 수술을 받았다. 몇 년 전? (   )", { followUp: { id: "years_ago", label: "몇 년 전?" } }),
-      check("head.eye_fatigue", "남들보다 안구피로가 쉽게 온다.", "□남들보다 안구피로가 쉽게 온다."),
+      check("head.eye_fatigue", "남들보다 눈피로가 쉽게 온다.", "□남들보다 안구피로가 쉽게 온다.",
+        { noteSource: "안구피로를 쉬운 표현인 눈피로로 바꿈." }),
       check("head.dry_eye", "눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다.", "□눈이 뻑뻑하고 충혈이 잘 되거나, 인공눈물을 점안한다."),
       check("head.dry_throat", "목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다.", "□목구멍, 목젖부위, 코점막이 바짝 마를 때가 많다."),
       check("head.tonsil", "피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다.", "□피곤하거나 감기가 오려고 하면 일단 목(편도)에서부터 신호가 온다."),
@@ -1044,73 +1076,88 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
     /* ================= 3쪽: 본래 성격 (사회 생활 이전) ================= */
     { id: "temper", title: "본래 성격 (사회 생활 이전)", page: 3, showIf: null,
-      noteSource: "원문 제목 '본래 성격 (사회 생활 이전)' — 별도 안내문 없음. 좌우 대비 표 구조는 각 문항 group(rowN:left|right)에 보존.",
+      note: "두 가지 중 본래(사회 생활 이전) 성격에 더 가까운 쪽을 골라 주세요.",
       items: [
-      check("temper.stress_active", "외출하거나 일을 만들어 움직인다.",
-        "스트레스 받거나 기분이 안 좋으면 □외출하거나 일을 만들어 움직인다.",
-        { unsure: false, group: "row1:left", groupLead: "스트레스 받거나 기분이 안 좋으면" }),
-      check("temper.stress_withdraw", "외출을 피하고 혼자 지낸다.",
-        "스트레스 받거나 기분이 안 좋으면 □외출을 피하고 혼자 지낸다.",
-        { unsure: false, group: "row1:right", groupLead: "스트레스 받거나 기분이 안 좋으면" }),
-      // 2행
-      check("temper.hasty", "급한 편", "□급한 편", { unsure: false, group: "row2:left" }),
-      check("temper.impatient", "참을성이 부족한 편", "□참을성이 부족한 편", { unsure: false, group: "row2:left" }),
-      check("temper.easygoing", "느긋한 편", "□느긋한 편", { unsure: false, group: "row2:right" }),
-      check("temper.patient", "참을성이 많은 편", "□참을성이 많은 편", { unsure: false, group: "row2:right" }),
-      // 3행
-      check("temper.extrovert", "외향적", "□외향적", { unsure: false, group: "row3:left" }),
-      check("temper.active", "활동적", "□활동적", { unsure: false, group: "row3:left" }),
-      check("temper.introvert", "내성적", "□내성적", { unsure: false, group: "row3:right" }),
-      check("temper.static", "정적", "□정적", { unsure: false, group: "row3:right" }),
-      // 4행
-      check("temper.proactive", "적극적", "□적극적", { unsure: false, group: "row4:left" }),
-      check("temper.leading", "주도적", "□주도적", { unsure: false, group: "row4:left" }),
-      check("temper.passive", "소극적", "□소극적", { unsure: false, group: "row4:right" }),
-      check("temper.dependent", "의존적", "□의존적", { unsure: false, group: "row4:right" }),
-      // 5행
-      check("temper.resolute", "강단이 있다", "□강단이 있다", { unsure: false, group: "row5:left" }),
-      check("temper.bold", "과감함", "□과감함", { unsure: false, group: "row5:left" }),
-      check("temper.weak_spirit", "기세가 약한 편", "□기세가 약한 편", { unsure: false, group: "row5:right" }),
-      check("temper.passive2", "소극적", "□ 소극적", { unsure: false, group: "row5:right", noteSource: "원문 5행 오른쪽에도 '소극적'이 한 번 더 있음(4행과 같은 낱말)." }),
-      // 6행 (말 · 감정표현 · 화)
-      check("temper.talkative", "말이 많은 편", "□말이 많은 편", { unsure: false, group: "row6:left" }),
-      check("temper.expressive", "감정표현을 잘 하는 편", "□감정표현을 잘 하는 편", { unsure: false, group: "row6:left" }),
-      check("temper.speaks_up", "불만이 있으면 담아두지 않고 바로바로 말하는 편", "□불만이 있으면 담아두지 않고 바로바로 말하는 편", { unsure: false, group: "row6:left" }),
-      check("temper.angers_easily", "화를 잘 내는 편", "□화를 잘 내는 편", { unsure: false, group: "row6:left" }),
-      check("temper.hot_tempered", "욱하는 성격", "□욱하는 성격", { unsure: false, group: "row6:left" }),
-      check("temper.irritable", "짜증 신경질을 잘 내는 편", "□짜증 신경질을 잘 내는 편", { unsure: false, group: "row6:left" }),
-      check("temper.quiet", "말이 적고 과묵한 편", "□말이 적고 과묵한 편", { unsure: false, group: "row6:right" }),
-      check("temper.reserved", "감정표현을 잘 안하는 편", "□감정표현을 잘 안하는 편", { unsure: false, group: "row6:right" }),
-      check("temper.holds_in", "불만이 있어도 표현하지 않고 참는 편", "□불만이 있어도 표현하지 않고 참는 편", { unsure: false, group: "row6:right" }),
-      check("temper.rarely_angry", "화를 좀처럼 내지 않는 편", "□화를 좀처럼 내지 않는 편", { unsure: false, group: "row6:right" }),
-      // 7행 (감정)
-      check("temper.sensitive", "예민함", "□예민함", { unsure: false, group: "row7:left" }),
-      check("temper.tense", "긴장을 잘함", "□긴장을 잘함", { unsure: false, group: "row7:left" }),
-      check("temper.excitable", "쉽게 흥분되고 마음이 잘 들뜸", "□쉽게 흥분되고 마음이 잘 들뜸", { unsure: false, group: "row7:left" }),
-      check("temper.hurried", "조급하고 여유가 없을 때가 많다.", "□조급하고 여유가 없을 때가 많다.", { unsure: false, group: "row7:left" }),
-      check("temper.anxious", "불안해질 때가 많다.", "□불안해질 때가 많다.", { unsure: false, group: "row7:left" }),
-      check("temper.depressed", "우울함", "□우울함", { unsure: false, group: "row7:right" }),
-      check("temper.sad", "슬픈 감정", "□슬픈 감정", { unsure: false, group: "row7:right" }),
-      check("temper.tearful", "이유없이 눈물이 난다.", "□이유없이 눈물이 난다.", { unsure: false, group: "row7:right" }),
-      check("temper.worthless", "내가 무가치하다는 생각이 들 때가 많다.", "□내가 무가치하다는 생각이 들 때가 많다.", { unsure: false, group: "row7:right" }),
-      check("temper.meaningless", "삶이 재미가 없고 무의미하다.", "□삶이 재미가 없고 무의미하다.", { unsure: false, group: "row7:right" }),
-      check("temper.numb", "희로애락의 감정이 메말라 버린 것 같다.", "□희로애락의 감정이 메말라 버린 것 같다.", { unsure: false, group: "row7:right" }),
-      // 8행
-      check("temper.principled", "시비가 분명한 편", "□시비가 분명한 편", { unsure: false, group: "row8:left" }),
-      check("temper.likes_dislikes", "호불호가 분명한 편, 좋고 싫은 사람이 구분된다.", "□호불호가 분명한 편, 좋고 싫은 사람이 구분된다.", { unsure: false, group: "row8:left" }),
-      check("temper.proud", "자존감이 강하여 무시 당하면 참지 못한다.", "□자존감이 강하여 무시 당하면 참지 못한다.", { unsure: false, group: "row8:left" }),
-      check("temper.competitive", "지기 싫어한다.", "□지기 싫어한다.", { unsure: false, group: "row8:left" }),
-      check("temper.finisher", "해야 할 일은 끝을 보는 편", "□해야 할 일은 끝을 보는 편", { unsure: false, group: "row8:left" }),
-      check("temper.decisive", "맺고 끊는 것이 분명한 편", "□맺고 끊는 것이 분명한 편", { unsure: false, group: "row8:left" }),
-      check("temper.worrier", "걱정을 많이 하는 편", "□걱정을 많이 하는 편", { unsure: false, group: "row8:right" }),
-      check("temper.health_worry", "내 몸의 건강이나 병에 대해 걱정을 많이 하는 편", "□내 몸의 건강이나 병에 대해 격정을 많이 하는 편",
-        { unsure: false, group: "row8:right", typoFix: "격정 → 걱정" }),
-      check("temper.suspicious", "의심이 많은 편", "□의심이 많은 편", { unsure: false, group: "row8:right" }),
-      check("temper.startles", "잘 놀라는 편", "□잘 놀라는 편", { unsure: false, group: "row8:right" }),
-      check("temper.fearful", "남보다 유달리 겁이 많은 편", "□남보다 유달리 겁이 많은 편", { unsure: false, group: "row8:right" }),
-      check("temper.no_horror", "TV 영화 무서운 장면을 절대 못본다.", "□TV 영화 무서운 장면을 절대 못본다.", { unsure: false, group: "row8:right" }),
-      check("temper.phobia", "특정 대상이나 상황이 심하게 무섭다.", "□특정 대상이나 상황이 심하게 무섭다.", { unsure: false, group: "row8:right" }),
-      check("temper.separation", "어릴 때 엄마와 떨어지면 분리불안이 심했다.", "□어릴 때 엄마와 떨어지면 분리불안이 심했다.", { unsure: false, group: "row8:right" })
+      temper("temper.stress", "스트레스 받거나 기분이 안 좋으면", "외출하거나 일을 만들어 움직인다", "외출을 피하고 혼자 지낸다",
+        "스트레스 받거나 기분이 안 좋으면 □외출하거나 일을 만들어 움직인다.\n스트레스 받거나 기분이 안 좋으면 □외출을 피하고 혼자 지낸다."),
+      temper("temper.pace", "성격의 속도", "급한 편", "느긋한 편",
+        "□급한 편\n□느긋한 편"),
+      temper("temper.patience", "참을성", "참을성이 부족한 편", "참을성이 많은 편",
+        "□참을성이 부족한 편\n□참을성이 많은 편"),
+      temper("temper.social", "사람을 대할 때", "외향적", "내성적",
+        "□외향적\n□내성적"),
+      temper("temper.activity", "활동성", "활동적", "정적",
+        "□활동적\n□정적"),
+      temper("temper.initiative", "일을 할 때", "적극적", "소극적",
+        "□적극적\n□소극적"),
+      temper("temper.lead", "관계에서", "주도적", "의존적",
+        "□주도적\n□의존적"),
+      temper("temper.spirit", "기세", "강단이 있다", "기세가 약한 편",
+        "□강단이 있다\n□기세가 약한 편"),
+      temper("temper.boldness", "결정할 때", "과감한 편", "소극적인 편",
+        "□과감함\n□ 소극적"),
+      temper("temper.talk", "말수", "말이 많은 편", "말이 적고 과묵한 편",
+        "□말이 많은 편\n□말이 적고 과묵한 편"),
+      temper("temper.express", "감정 표현", "감정표현을 잘 하는 편", "감정표현을 잘 안 하는 편",
+        "□감정표현을 잘 하는 편\n□감정표현을 잘 안하는 편"),
+      temper("temper.complaint", "불만이 있을 때", "담아두지 않고 바로바로 말하는 편", "표현하지 않고 참는 편",
+        "□불만이 있으면 담아두지 않고 바로바로 말하는 편\n□불만이 있어도 표현하지 않고 참는 편"),
+      temper("temper.anger", "화", "화를 잘 내는 편", "화를 좀처럼 내지 않는 편",
+        "□화를 잘 내는 편\n□화를 좀처럼 내지 않는 편"),
+      temper("temper.temper_flash", "욱하는 성격", "욱하는 성격이다", "욱하는 일이 거의 없다",
+        "□욱하는 성격", true),
+      temper("temper.irritable", "짜증 · 신경질", "짜증·신경질을 잘 내는 편", "짜증·신경질을 잘 내지 않는 편",
+        "□짜증 신경질을 잘 내는 편", true),
+      temper("temper.sensitive", "예민함", "예민한 편", "무던한 편",
+        "□예민함", true),
+      temper("temper.tense", "긴장", "긴장을 잘 하는 편", "긴장을 잘 하지 않는 편",
+        "□긴장을 잘함", true),
+      temper("temper.excitable", "마음의 들뜸", "쉽게 흥분되고 마음이 잘 들뜬다", "차분하고 잘 들뜨지 않는다",
+        "□쉽게 흥분되고 마음이 잘 들뜸", true),
+      temper("temper.hurried", "여유", "조급하고 여유가 없을 때가 많다", "대체로 여유가 있다",
+        "□조급하고 여유가 없을 때가 많다.", true),
+      temper("temper.anxious", "불안", "불안해질 때가 많다", "불안할 때가 별로 없다",
+        "□불안해질 때가 많다.", true),
+      temper("temper.mood", "기분", "우울할 때가 많다", "대체로 기분이 밝은 편",
+        "□우울함", true),
+      temper("temper.sad", "슬픔", "슬픈 감정이 자주 든다", "슬픈 감정이 별로 들지 않는다",
+        "□슬픈 감정", true),
+      temper("temper.tearful", "눈물", "이유 없이 눈물이 날 때가 있다", "이유 없이 눈물이 나는 일은 없다",
+        "□이유없이 눈물이 난다.", true),
+      temper("temper.worth", "나에 대한 생각", "내가 무가치하다는 생각이 들 때가 많다", "나 자신을 가치 있게 여긴다",
+        "□내가 무가치하다는 생각이 들 때가 많다.", true),
+      temper("temper.meaning", "삶", "삶이 재미가 없고 무의미하다", "삶이 대체로 재미있고 의미 있다",
+        "□삶이 재미가 없고 무의미하다.", true),
+      temper("temper.feelings", "감정의 생생함", "희로애락의 감정이 메말라 버린 것 같다", "감정을 생생하게 느낀다",
+        "□희로애락의 감정이 메말라 버린 것 같다.", true),
+      temper("temper.principled", "옳고 그름", "시비가 분명한 편", "시비를 잘 따지지 않는 편",
+        "□시비가 분명한 편", true),
+      temper("temper.likes", "호불호", "호불호가 분명하고 좋고 싫은 사람이 구분된다", "호불호가 크게 없는 편",
+        "□호불호가 분명한 편, 좋고 싫은 사람이 구분된다.", true),
+      temper("temper.pride", "자존감", "자존감이 강해서 무시당하면 참지 못한다", "무시당해도 크게 개의치 않는다",
+        "□자존감이 강하여 무시 당하면 참지 못한다.", true),
+      temper("temper.competitive", "승부", "지기 싫어한다", "승부에 크게 연연하지 않는다",
+        "□지기 싫어한다.", true),
+      temper("temper.finish", "해야 할 일", "끝을 보는 편", "하다가 그만둘 때가 많은 편",
+        "□해야 할 일은 끝을 보는 편", true),
+      temper("temper.decisive", "맺고 끊기", "맺고 끊는 것이 분명한 편", "맺고 끊는 것이 어려운 편",
+        "□맺고 끊는 것이 분명한 편", true),
+      temper("temper.worry", "걱정", "걱정을 많이 하는 편", "걱정이 별로 없는 편",
+        "□걱정을 많이 하는 편", true),
+      temper("temper.health_worry", "건강 걱정", "내 몸의 건강이나 병에 대해 걱정을 많이 하는 편", "건강 걱정은 별로 하지 않는 편",
+        "□내 몸의 건강이나 병에 대해 격정을 많이 하는 편", true),
+      temper("temper.suspicious", "의심", "의심이 많은 편", "남을 잘 믿는 편",
+        "□의심이 많은 편", true),
+      temper("temper.startle", "놀람", "잘 놀라는 편", "잘 놀라지 않는 편",
+        "□잘 놀라는 편", true),
+      temper("temper.fear", "겁", "남보다 유달리 겁이 많은 편", "겁이 별로 없는 편",
+        "□남보다 유달리 겁이 많은 편", true),
+      temper("temper.horror", "무서운 장면", "TV·영화의 무서운 장면을 절대 못 본다", "무서운 장면도 잘 보는 편",
+        "□TV 영화 무서운 장면을 절대 못본다.", true),
+      temper("temper.phobia", "무서운 대상", "특정 대상이나 상황이 심하게 무섭다", "특별히 무서운 대상이나 상황은 없다",
+        "□특정 대상이나 상황이 심하게 무섭다.", true),
+      temper("temper.separation", "어릴 때", "엄마와 떨어지면 분리불안이 심했다", "엄마와 떨어져도 잘 지냈다",
+        "□어릴 때 엄마와 떨어지면 분리불안이 심했다.", true)
     ]}
   ];
 
@@ -1135,21 +1182,49 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   /** Validate structure; prints a per-section count table. Returns true when OK. */
   function selfCheck(print) {
     print = print || function () {};
-    var errors = [], ids = {}, secIds = {}, total = 0;
+    var errors = [], ids = Object.create(null), secIds = {}, total = 0;
     var typeCount = {}, itemShowIf = [];
+    function checkShowIf(showIf, where) {
+      if (showIf == null) return;
+      var conditions = Array.isArray(showIf) ? showIf : [showIf];
+      if (!conditions.length) errors.push("empty showIf " + where);
+      conditions.forEach(function (c) {
+        var ops = c && typeof c === "object" ? Object.keys(c).filter(function (key) { return key !== "field"; }) : [];
+        var op = ops[0];
+        if (!c || Array.isArray(c) || typeof c.field !== "string" || ops.length !== 1 ||
+            (op !== "eq" && op !== "ne" && op !== "in") ||
+            (op === "in" && (!Array.isArray(c.in) || !c.in.length))) {
+          errors.push("bad showIf " + where);
+          return;
+        }
+        var values = op === "in" ? c.in : [c[op]];
+        if (/^patient\.[a-z][a-zA-Z0-9_]*$/.test(c.field)) {
+          if (!values.every(function (value) {
+            return typeof value === "string" || typeof value === "boolean" || Number.isFinite(value);
+          })) errors.push("bad showIf value " + where + ": " + c.field);
+          return;
+        }
+        var parent = ids[c.field];
+        if (!parent) errors.push("showIf must reference an earlier item " + where + ": " + c.field);
+        else if (parent.type === "check") {
+          if (op !== "eq" || c.eq !== true) errors.push("check showIf must use eq:true " + where + ": " + c.field);
+        } else if (parent.type !== "single" && parent.type !== "multi") errors.push("unsupported showIf " + where + ": " + c.field);
+        else if (!values.every(function (value) {
+          return typeof value === "string";
+        })) errors.push("bad showIf value " + where + ": " + c.field);
+      });
+    }
     if (!/^[a-z_]+$/.test(form.id)) errors.push("form.id");
     form.sections.forEach(function (s) {
       if (secIds[s.id]) errors.push("duplicate section id " + s.id);
       secIds[s.id] = 1;
       if (!s.title) errors.push("section title missing " + s.id);
-      if (s.showIf && !(s.showIf.field && "eq" in s.showIf)) errors.push("bad showIf " + s.id);
-      var row = [];
+      checkShowIf(s.showIf, s.id);
       s.items.forEach(function (it) {
         total++;
         typeCount[it.type] = (typeCount[it.type] || 0) + 1;
         var where = s.id + "/" + it.id;
         if (ids[it.id]) errors.push("duplicate id " + it.id);
-        ids[it.id] = 1;
         if (!/^[a-z_]+\.[a-z0-9_]+$/.test(it.id)) errors.push("bad id format " + it.id);
         if (it.id.split(".")[0] !== s.id) errors.push("id prefix != section " + where);
         if (!TYPES[it.type]) errors.push("bad type " + where);
@@ -1159,6 +1234,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
           else if (new Set(it.options).size !== it.options.length) errors.push("duplicate option " + where);
         }
         if (it.type === "number" && !(it.unit && typeof it.min === "number" && typeof it.max === "number" && it.step > 0 && it.max > it.min)) errors.push("number spec " + where);
+        if ("strictStep" in it && typeof it.strictStep !== "boolean") errors.push("strictStep must be boolean " + where);
         if (it.type === "compound") {
           var pid = {};
           if (!Array.isArray(it.parts) || !it.parts.length) errors.push("parts " + where);
@@ -1167,17 +1243,22 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
             pid[p.id] = 1;
             if (!PART_TYPES[p.type]) errors.push("part type " + where + "/" + p.id);
             if ((p.type === "single" || p.type === "multi") && !(p.options && p.options.length >= 2)) errors.push("part options " + where);
-            if (p.type === "number" && !(p.unit && p.max > p.min && p.step > 0)) errors.push("part number " + where + "/" + p.id);
+            if (p.type === "number" && !(typeof p.unit === "string" &&
+                typeof p.min === "number" && typeof p.max === "number" &&
+                p.max > p.min && typeof p.step === "number" && p.step > 0)) errors.push("part number " + where + "/" + p.id);
+            if ("strictStep" in p && typeof p.strictStep !== "boolean") errors.push("strictStep must be boolean " + where + "/" + p.id);
           });
         }
         if (it.followUp && !(it.followUp.id && it.followUp.label)) errors.push("followUp " + where);
         if ("unsure" in it && typeof it.unsure !== "boolean") errors.push("unsure must be boolean " + where);
-        if (s.id === "temper" && it.unsure !== false) errors.push("temper items must have unsure:false " + where);
-        if (it.showIf && !(it.showIf.field && "eq" in it.showIf)) errors.push("bad item showIf " + where);
+        if (s.id === "temper" && !(it.type === "single" && Array.isArray(it.options) &&
+            it.options.length === 2 && it.unsure === false)) errors.push("temper items must be single with two options and unsure:false " + where);
+        checkShowIf(it.showIf, where);
         if (it.showIf) itemShowIf.push(it.id);
         if (it.dependsOn && !ids[it.dependsOn]) errors.push("dependsOn must reference an earlier item " + where);
+        ids[it.id] = it;
       });
-      print(("  " + s.id + "            ").slice(0, 14) + String(s.items.length).padStart(3) + "  " + s.title + (s.showIf ? "  [showIf " + s.showIf.field + "=" + s.showIf.eq + "]" : ""));
+      print(("  " + s.id + "            ").slice(0, 14) + String(s.items.length).padStart(3) + "  " + s.title + (s.showIf ? "  [showIf " + JSON.stringify(s.showIf) + "]" : ""));
     });
     print("sections: " + form.sections.length + ", items: " + total + "  " + JSON.stringify(typeCount));
     print("item-level showIf: " + itemShowIf.join(", "));
@@ -1685,42 +1766,63 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   }
 
   /* ---------- 문진표 답 계산 ---------- */
-  function condOk(c) {
-    if (!c || !c.field) return true;
-    var v;
-    if (c.field.indexOf("patient.") === 0) v = state.patient[c.field.slice(8)];
-    else { var a = state.intake[c.field]; v = a ? a.v : undefined; }
-    if ("eq" in c) return Array.isArray(v) ? v.indexOf(c.eq) >= 0 : v === c.eq;
-    if ("ne" in c) return v !== c.ne;
-    if (c["in"]) return c["in"].indexOf(v) >= 0;
+  function condOk(c, values) {
+    if (!c) return true;
+    if (Array.isArray(c)) return c.every(function (condition) { return condOk(condition, values); });
+    var v = c.field.indexOf("patient.") === 0 ? state.patient[c.field.slice(8)] : values[c.field];
+    function matches(option) { return Array.isArray(v) ? v.indexOf(option) >= 0 : v === option; }
+    if ("eq" in c) return matches(c.eq);
+    if ("ne" in c) return !matches(c.ne);
+    if ("in" in c) return c.in.some(matches);
     return true;
   }
-  function visSections() { var f = formObj(); return f ? f.sections.filter(function (s) { return condOk(s.showIf); }) : []; }
-  function depOk(it) {
-    if (!it.dependsOn) return true;
-    var p = itemById(it.dependsOn);
-    return !!p && itemAnswered(p, state.intake[it.dependsOn]);
+  function visSections(pruneHidden) {
+    var f = formObj(), sections = [], values = Object.create(null);
+    if (!f) return sections;
+    f.sections.forEach(function (sec) {
+      if (!condOk(sec.showIf, values)) {
+        if (pruneHidden) sec.items.forEach(function (it) { delete state.intake[it.id]; });
+        return;
+      }
+      var items = sec.items.filter(function (it) {
+        if (!condOk(it.showIf, values) || (it.dependsOn && !(it.dependsOn in values))) {
+          if (pruneHidden) delete state.intake[it.id];
+          return false;
+        }
+        var a = state.intake[it.id];
+        if (itemAnswered(it, a)) values[it.id] = a.v;
+        return true;
+      });
+      sections.push({ section: sec, items: items });
+    });
+    return sections;
   }
-  function visItems(sec) { return sec.items.filter(function (it) { return condOk(it.showIf) && depOk(it); }); }
+  function pruneHiddenAnswers() { visSections(true); }
   function isQ(it) { return it.type !== "note"; }
   function herbalCountText() {
     var secs = visSections(), count = 0;
-    secs.forEach(function (sec) { count += visItems(sec).filter(isQ).length; });
+    secs.forEach(function (entry) { count += entry.items.filter(isQ).length; });
     return secs.length + "개 영역 · 문항 " + count + "개";
   }
   function hasUnsure(it) { return (it.type === "check" || it.type === "single" || it.type === "multi") && it.unsure !== false; }
-  function filledVal(type, v) {
+  function filledVal(def, v) {
     if (v === undefined || v === null) return false;
+    var type = def.type;
     if (type === "check") return v === true;
     if (type === "multi") return Array.isArray(v) && v.length > 0;
-    if (type === "number" || type === "time") return typeof v === "number" && !isNaN(v);
+    if (type === "number") return !numericError(v, def);
+    if (type === "time") return Number.isFinite(v);
     if (type === "text") return typeof v === "string" && v.trim() !== "";
     return v !== "";
   }
   function itemAnswered(it, a) {
     if (!a) return false;
-    if (it.type === "compound") return !!a.v && (it.parts || []).some(function (p) { return filledVal(p.type, a.v[p.id]); });
-    return filledVal(it.type, a.v);
+    if (isAlcoholAmount(it.id)) {
+      return !!a.v && filledVal(it.parts[0], a.v.amount) &&
+        it.parts[1].options.indexOf(a.v.unit) >= 0;
+    }
+    if (it.type === "compound") return !!a.v && (it.parts || []).some(function (p) { return filledVal(p, a.v[p.id]); });
+    return filledVal(it, a.v);
   }
   function hourLabel(h) { return h + "시"; }
   function valDisplay(type, v, unit) {
@@ -1740,7 +1842,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (it.type === "compound") {
       var val = {}, parts = [];
       (it.parts || []).forEach(function (p) {
-        var pv = a.v[p.id], ok = filledVal(p.type, pv);
+        var pv = a.v[p.id], ok = filledVal(p, pv);
         val[p.id] = ok ? (p.type === "text" ? pv.trim() : p.type === "multi" ? pv.slice() : pv) : (p.type === "text" ? "" : null);
         if (ok) parts.push((p.label ? p.label + " " : "") + valDisplay(p.type, pv, p.unit));
       });
@@ -1757,11 +1859,11 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   }
   function buildQuestionnaire(f) {
     var answers = [], total = 0;
-    visSections().forEach(function (sec) {
-      visItems(sec).forEach(function (it) {
+    visSections().forEach(function (entry) {
+      entry.items.forEach(function (it) {
         if (!isQ(it)) return;
         total++;
-        var o = answerOf(it, sec);
+        var o = answerOf(it, entry.section);
         if (o) answers.push(o);
       });
     });
@@ -1770,9 +1872,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       answeredCount: answers.filter(function (x) { return !x.unsure; }).length, totalCount: total, answers: answers
     };
   }
-  function secStats(sec) {
+  function secStats(items) {
     var n = 0, u = 0, t = 0;
-    visItems(sec).forEach(function (it) {
+    items.forEach(function (it) {
       if (!isQ(it)) return; t++;
       var a = state.intake[it.id];
       if (itemAnswered(it, a)) n++; else if (a && a.u && hasUnsure(it)) u++;
@@ -1923,7 +2025,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       if (state.sec >= pages.length) state.sec = pages.length - 1;
       if (state.sec < 0) state.sec = 0;
       var page = pages[state.sec], sec = page.section, n = pages.length, last = state.sec === n - 1;
-      var sectionNumber = sections.indexOf(sec) + 1;
+      var sectionNumber = page.sectionNumber;
       var title = esc(sec.title) + (page.total > 1 ? ' <small class="page-number">(' + page.number + "/" + page.total + ")</small>" : "");
       var nxt = -1; for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { nxt = i; break; }
       var nextLabel = !last ? "다음 영역" : nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : "확인 화면으로";
@@ -1935,7 +2037,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<h1 class="title sec-title" tabindex="-1" data-focus data-testid="page-' + esc(sec.id) + "-" + page.number + '">' + title + "</h1>" +
         (state.sec === 0 && f.intro ? '<p class="intro card">' + I.info + "<span>" + questionHtml(f.intro) + "</span></p>" : "") +
         '<p class="lead sec-lead">해당하는 것만 표시하세요. 모르면 비워 두셔도 됩니다.</p>' +
-        (sec.note && page.number === 1 ? '<p class="note-box">' + I.info + "<span>" + questionHtml(sec.note) + "</span></p>" : "") +
+        (sec.note && (page.number === 1 || sec.id === "temper") ? '<p class="note-box">' + I.info + "<span>" + questionHtml(sec.note) + "</span></p>" : "") +
         renderSectionItems(page.groups) +
         '<div class="spacer"></div>' +
         '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="sec-next" data-testid="sec-next"><span>' + esc(nextLabel) + "</span>" + I.next + "</button>" +
@@ -1983,9 +2085,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         var q = buildQuestionnaire(f), un = q.answers.length - q.answeredCount;
         herbalCard = '<section class="sum-card card" data-testid="sum-herbal"><div class="sum-card-head"><span class="pick-ico">' + I.herb + "</span><h3>" + esc(f.title) + "</h3></div>" +
           '<p class="sum-cnt"><b>' + q.answeredCount + "</b> / " + q.totalCount + "개 답함" + (un ? ' · <span class="unsure-tag">헷갈림 ' + un + "개</span>" : "") + "</p>" +
-          '<ul class="sec-sum">' + visSections().map(function (sc) {
-            var st = secStats(sc);
-            return '<li><span class="ss-t">' + esc(sc.title) + '</span><span class="ss-n">' + (st.answered || st.unsure ? "답 " + st.answered + (st.unsure ? " · 헷갈림 " + st.unsure : "") : "—") + "</span></li>";
+          '<ul class="sec-sum">' + visSections().map(function (entry) {
+            var st = secStats(entry.items);
+            return '<li><span class="ss-t">' + esc(entry.section.title) + '</span><span class="ss-n">' + (st.answered || st.unsure ? "답 " + st.answered + (st.unsure ? " · 헷갈림 " + st.unsure : "") : "—") + "</span></li>";
           }).join("") + "</ul>" +
           '<button type="button" class="btn btn-ghost sum-edit" data-action="edit-herbal" data-testid="edit-herbal">' + I.edit + "<span>문진표 고치기</span></button></section>";
       }
@@ -2091,10 +2193,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   var INTAKE_PAGE_SIZE = 12;
   function intakePages(sections) {
     var pages = [];
-    (sections || visSections()).forEach(function (sec) {
+    (sections || visSections()).forEach(function (entry, index) {
       var groups = [], grouped = new Map(), sectionPages = [];
-      visItems(sec).forEach(function (it) {
-        var key = it.group && it.group.replace(/^(row\d+):.*$/, "$1");
+      entry.items.forEach(function (it) {
+        var key = it.group;
         var group = key && grouped.get(key);
         if (!group) {
           group = { key: key, items: [] };
@@ -2105,7 +2207,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       });
       var page = [], count = 0;
       groups.forEach(function (group) {
-        // 좌우 대비 행과 생리 전후 묶음은 한 페이지에 둔다.
+        // 생리 전후 묶음은 한 페이지에 둔다.
         if (count && count + group.items.length > INTAKE_PAGE_SIZE) {
           sectionPages.push(page);
           page = []; count = 0;
@@ -2113,11 +2215,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         page.push(group);
         count += group.items.length;
       });
-      if (count < 4 && sectionPages.length) {
-        sectionPages[sectionPages.length - 1] = sectionPages[sectionPages.length - 1].concat(page);
-      } else sectionPages.push(page);
+      sectionPages.push(page);
       sectionPages.forEach(function (list, i) {
-        pages.push({ section: sec, groups: list, number: i + 1, total: sectionPages.length });
+        pages.push({ section: entry.section, sectionNumber: index + 1, groups: list, number: i + 1, total: sectionPages.length });
       });
     });
     return pages;
@@ -2125,52 +2225,58 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function renderSectionItems(groups) {
     var html = groups.map(function (group) {
       var g = group.key;
-      if (g && /^row\d+$/.test(g)) {
-        // 본래 성격: 같은 행(rowN)의 왼쪽/오른쪽 성향을 한 카드에 나란히(휴대폰에서는 위아래)
-        var left = [], right = [], both = [];
-        var lead = group.items[0].groupLead;
-        group.items.forEach(function (it) {
-          var side = it.group.slice(g.length + 1);
-          (side === "left" ? left : side === "right" ? right : both).push(it);
-        });
-        var ri = function (it) { return renderItem(it, true); };
-        return '<div class="pair-row card">' + (lead ? '<p class="grp-title">' + questionHtml(lead) + "</p>" : "") + both.map(ri).join("") +
-          (left.length || right.length ? '<div class="pair-cols' + (lead ? " independent" : "") + '"><div class="pair-col">' + left.map(ri).join("") +
-          "</div>" + (lead ? "" : '<div class="pair-or" aria-hidden="true">또는</div>') + '<div class="pair-col">' + right.map(ri).join("") + "</div></div>" : "") + "</div>";
-      }
       if (!g) return renderItem(group.items[0]);
       return '<div class="grp">' + (GROUP_TITLES[g] ? '<p class="grp-title">' + esc(GROUP_TITLES[g]) + "</p>" : "") +
         group.items.map(function (it) { return renderItem(it); }).join("") + "</div>";
     }).join("");
     return '<div class="items">' + html + "</div>";
   }
-  function optButtons(id, part, options, value, multi) {
+  function optButtons(id, part, options, value, multi, label) {
     var key = part ? id + "-" + part : id;
-    return '<div class="opts-grid" role="group">' + options.map(function (o, i) {
+    return '<div class="opts-grid" role="group" aria-label="' + esc(label) + '">' + options.map(function (o, i) {
       var on = multi ? (Array.isArray(value) && value.indexOf(o) >= 0) : value === o;
       return '<button type="button" class="opt" data-action="i-opt" data-item="' + esc(id) + '"' + (part ? ' data-part="' + esc(part) + '"' : "") + ' data-i="' + i + '" data-testid="opt-' + esc(key) + "-" + i + '" aria-pressed="' + on + '">' +
         '<span class="ck">' + I.check + "</span><span>" + questionHtml(o) + "</span></button>";
     }).join("") + "</div>";
   }
   function numericValue(raw) {
-    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw.trim()) ? Number(raw) : NaN;
+    var text = raw.trim();
+    if (!text) return undefined;
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text) ? Number(text) : NaN;
   }
-  function numericError(raw, def) {
-    if (!raw.trim()) return "";
-    var n = numericValue(raw);
-    if (isNaN(n)) return "숫자로 적어 주세요.";
+  function isAlcoholAmount(id) {
+    return id === "taste.alcohol_usual" || id === "taste.alcohol_max";
+  }
+  function numericError(n, def) {
+    if (n === undefined) return "";
+    if (!Number.isFinite(n)) return "숫자로 적어 주세요.";
     if (n < def.min || n > def.max) return def.min + "~" + def.max + " 사이로 적어 주세요.";
+    if (def.strictStep === true) {
+      var steps = (n - def.min) / def.step;
+      if (Math.abs(steps - Math.round(steps)) > 1e-9) {
+        return def.step === 1 ? "횟수는 소수점 없이 적어 주세요." : "양은 " + def.step + " 단위로 적어 주세요.";
+      }
+    }
     return "";
+  }
+  function missingAlcoholPart(a) {
+    var v = a.v || {};
+    if (a.raw && a.raw.amount) return "";
+    if (Number.isFinite(v.amount)) return v.unit ? "" : "unit";
+    return v.unit ? "amount" : "";
+  }
+  function alcoholPartMessage(missing) {
+    return missing === "amount" ? "마신 양도 적어 주세요." : missing === "unit" ? "잔, 병, 캔 중 하나를 골라 주세요." : "";
   }
   function numberCtl(id, part, def, v, label) {
     var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
     var a = state.intake[id], errorId = "num-error-" + key;
     var raw = a && a.raw && a.raw[part || "value"];
     var text = raw !== undefined ? raw : (typeof v === "number" ? String(v) : "");
-    var error = numericError(text, def);
+    var error = numericError(raw !== undefined ? numericValue(raw) : v, def);
     return '<div class="num-row">' +
       '<button type="button" class="btn btn-secondary num-btn" data-action="i-step" data-d="-1" data-item="' + esc(id) + '"' + pa + ' data-testid="num-minus-' + esc(key) + '" aria-label="줄이기">' + I.minus + "</button>" +
-      '<input class="input num" type="text" inputmode="decimal" autocomplete="off" data-num="' + esc(id) + '"' + pa + ' data-testid="item-' + esc(key) + '" value="' + esc(text) + '" aria-label="' + esc(label) + '" aria-describedby="' + esc(errorId) + '" aria-invalid="' + !!error + '">' +
+      '<input class="input num" type="text" inputmode="' + (def.strictStep === true && Number.isInteger(def.step) ? "numeric" : "decimal") + '" autocomplete="off" data-num="' + esc(id) + '"' + pa + ' data-testid="item-' + esc(key) + '" value="' + esc(text) + '" aria-label="' + esc(label) + '" aria-describedby="' + esc(errorId) + '" aria-invalid="' + !!error + '">' +
       (def.unit ? '<span class="unit">' + esc(def.unit) + "</span>" : "") +
       '<button type="button" class="btn btn-secondary num-btn" data-action="i-step" data-d="1" data-item="' + esc(id) + '"' + pa + ' data-testid="num-plus-' + esc(key) + '" aria-label="늘리기">' + I.plus + "</button></div>" +
       '<p class="hint num-error" id="' + esc(errorId) + '" aria-live="polite">' + esc(error) + "</p>";
@@ -2188,7 +2294,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       '<textarea class="input area" rows="3" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="1000">' + esc(v || "") + "</textarea>" :
       '<input class="input" type="text" autocomplete="off" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="300" value="' + esc(v || "") + '">';
   }
-  function renderItem(it, compact) {
+  function renderItem(it) {
     if (it.type === "note") return '<p class="it-note">' + I.info + "<span>" + questionHtml(it.label) + "</span></p>";
     var a = state.intake[it.id] || {}, v = a.v, answered = itemAnswered(it, a);
     var body = "", head = "";
@@ -2197,18 +2303,24 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<span class="tick">' + I.check + '</span><span class="it-check-t">' + questionHtml(it.label) + "</span></button>";
     } else {
       head = '<p class="it-q">' + questionHtml(it.label) + "</p>";
-      if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi");
+      if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi", it.label);
       else if (it.type === "number") body = numberCtl(it.id, null, it, v, it.label);
       else if (it.type === "time") body = timeCtl(it.id, null, v, it.label);
       else if (it.type === "text") body = textCtl(it.id, null, it, v, it.label);
       else if (it.type === "compound") {
         var cv = v || {};
-        body = '<div class="parts">' + (it.parts || []).map(function (p) {
-          var label = it.label + " " + (p.label || p.unit || "");
+        var parts = it.parts || [];
+        var amountUnit = isAlcoholAmount(it.id), pairErrorId = "amount-error-" + it.id;
+        body = '<div class="parts' + (amountUnit ? ' amount-unit" role="group" aria-label="' + esc(it.label) + '" aria-describedby="' + esc(pairErrorId) : "") + '">' + parts.map(function (p) {
+          var label = it.label + " " + (p.label || p.unit || (amountUnit ? (p.id === "unit" ? "단위" : "수치") : ""));
           var ctl = p.type === "number" ? numberCtl(it.id, p.id, p, cv[p.id], label) : p.type === "time" ? timeCtl(it.id, p.id, cv[p.id], label) :
-            p.type === "single" || p.type === "multi" ? optButtons(it.id, p.id, p.options || [], cv[p.id], p.type === "multi") : textCtl(it.id, p.id, p, cv[p.id], label);
+            p.type === "single" || p.type === "multi" ? optButtons(it.id, p.id, p.options || [], cv[p.id], p.type === "multi", label) : textCtl(it.id, p.id, p, cv[p.id], label);
           return '<div class="part">' + (p.label ? '<span class="part-lbl">' + esc(p.label) + "</span>" : "") + ctl + "</div>";
         }).join("") + "</div>";
+        if (amountUnit) {
+          var missing = missingAlcoholPart(a);
+          body += '<p class="hint num-error amount-error" id="' + esc(pairErrorId) + '" data-missing-alcohol-part="' + missing + '" aria-live="polite">' + alcoholPartMessage(missing) + "</p>";
+        }
       }
     }
     var hint = (it.hint && it.type !== "text" ? '<p class="hint it-hint">' + questionHtml(it.hint) + "</p>" : "") +
@@ -2218,7 +2330,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     var uns = hasUnsure(it) ? '<div class="unsure-row"><button type="button" class="unsure-btn" data-action="i-unsure" data-item="' + esc(it.id) + '" data-testid="unsure-' + esc(it.id) + '" aria-pressed="' + !!a.u + '">' +
       '<span class="q">?</span><span>헷갈려요</span></button></div>' : "";
     var st = answered ? " is-on" : a.u && hasUnsure(it) ? " is-unsure" : "";
-    return '<div class="it-card' + (compact ? " compact" : " card") + st + '" data-card="' + esc(it.id) + '">' + head + hint + body + fu + uns + "</div>";
+    var temper = it.id.indexOf("temper.") === 0;
+    return '<div class="it-card card' + (temper ? " temper-item" : "") + st + '" data-card="' + esc(it.id) + '">' + head + hint + body + fu + uns + "</div>";
   }
   function itemById(id) {
     var f = formObj(); if (!f) return null;
@@ -2229,6 +2342,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     var it = itemById(id), old = screenEl.querySelector('[data-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
     if (!it || !old) return;
     if (hasDependents(id)) {
+      pruneHiddenAnswers();
       var tid = document.activeElement && document.activeElement.getAttribute("data-testid");
       go("intake", { keepScroll: true, noFocus: true });
       var body = screenEl.querySelector(".screen-body"); if (body) body.classList.remove("enter");
@@ -2236,13 +2350,18 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       return;
     }
     var focusedTid = document.activeElement && old.contains(document.activeElement) ? document.activeElement.getAttribute("data-testid") : null;
-    var wrap = document.createElement("div"); wrap.innerHTML = renderItem(it, old.classList.contains("compact"));
+    var wrap = document.createElement("div"); wrap.innerHTML = renderItem(it);
     var nu = wrap.firstChild; old.parentNode.replaceChild(nu, old);
     if (focusedTid) { var f = nu.querySelector('[data-testid="' + focusedTid + '"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
   function hasDependents(id) {
     var f = formObj(); if (!f) return false;
-    return f.sections.some(function (sc) { return sc.items.some(function (x) { return x.dependsOn === id || (x.showIf && x.showIf.field === id); }); });
+    function references(c) {
+      return Array.isArray(c) ? c.some(references) : !!c && c.field === id;
+    }
+    return f.sections.some(function (sc) {
+      return references(sc.showIf) || sc.items.some(function (it) { return it.dependsOn === id || references(it.showIf); });
+    });
   }
   function ia(id) { return state.intake[id] || (state.intake[id] = {}); }
   function startIntake(atEnd) { state.sec = atEnd ? Math.max(0, intakePages().length - 1) : 0; go("intake"); }
@@ -2251,7 +2370,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { idx = i; break; }
     if (idx >= 0) startQuestions(idx); else go("summary");
   }
-  function stepDecimals(step) { var s = String(step); return s.indexOf(".") >= 0 ? s.length - s.indexOf(".") - 1 : 0; }
+  function decimalPlaces(n) {
+    var scientific = String(n).split("e"), fraction = scientific[0].split(".")[1] || "";
+    return Math.max(0, fraction.length - Number(scientific[1] || 0));
+  }
 
   function verdictHtml(L) {
     var ico = L.level === 0 ? I.info : L.level === 3 ? I.alert : I.check;
@@ -2449,6 +2571,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     restart: resetAll,
     visit: function (el) {
       state.patient.visitType = el.getAttribute("data-v");
+      pruneHiddenAnswers();
       Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="visit"]'), function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); });
       var e = document.getElementById("err-visit"); if (e) e.innerHTML = "";
     },
@@ -2472,6 +2595,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     sex: function (el) {
       var v = el.getAttribute("data-v");
       state.patient.sex = state.patient.sex === v ? "" : v;
+      pruneHiddenAnswers();
       if (state.screen === "pick") {
         // 선택 즉시 안내 상자를 닫지 않고 상태만 표시(다시 누르면 해제 가능)
         $("#herbal-count").textContent = herbalCountText();
@@ -2530,6 +2654,13 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     "edit-herbal": function () { startIntake(false); },
     "sec-next": function () {
       var invalid = $('[data-num][aria-invalid="true"]');
+      if (!invalid) {
+        var incomplete = $('[data-missing-alcohol-part]:not([data-missing-alcohol-part=""])');
+        if (incomplete) {
+          var selector = incomplete.getAttribute("data-missing-alcohol-part") === "amount" ? "[data-num]" : '[data-part="unit"]';
+          invalid = incomplete.closest(".it-card").querySelector(selector);
+        }
+      }
       if (invalid) { invalid.focus(); invalid.scrollIntoView({ block: "center" }); return; }
       if (state.sec < intakePages().length - 1) { state.sec++; go("intake"); return; }
       if (buildQuestionnaire(formObj()).answers.length) { afterIntake(); return; }
@@ -2576,8 +2707,15 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it; if (!def) return;
       var step = +def.step || 1, min = def.min != null ? +def.min : 0, max = def.max != null ? +def.max : 9999;
       var inp = el.parentNode.querySelector("input"), cur = numericValue(inp.value), dir = +el.getAttribute("data-d");
-      var nv = isFinite(cur) ? cur + step * dir : (dir > 0 ? Math.max(min, step) : min);
-      nv = Math.min(max, Math.max(min, +nv.toFixed(stepDecimals(step))));
+      if (def.strictStep === true && Number.isFinite(cur)) {
+        var steps = (cur - min) / step;
+        var nearest = Math.round(steps);
+        var base = Math.abs(steps - nearest) <= 1e-9 ? nearest : (dir > 0 ? Math.floor(steps) : Math.ceil(steps));
+        cur = min + base * step;
+      }
+      var nv = Number.isFinite(cur) ? cur + step * dir : (dir > 0 ? Math.max(min, step) : min);
+      var precision = Math.min(100, Math.max(decimalPlaces(cur), decimalPlaces(step)));
+      nv = Math.min(max, Math.max(min, +nv.toFixed(precision)));
       inp.value = nv;
       intakeInput(inp);
     },
@@ -2710,11 +2848,13 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     var t = e.target;
     if (t.id === "f-name") {
       state.patient.name = t.value.slice(0, 30);
+      pruneHiddenAnswers();
       if (t.value.trim()) { document.getElementById("err-name").innerHTML = ""; t.setAttribute("aria-invalid", "false"); }
     } else if (t.id === "f-birth") {
       var v = t.value.replace(/\D/g, "").slice(0, 6);
       if (v !== t.value) t.value = v;
       state.patient.birth = v;
+      pruneHiddenAnswers();
       document.getElementById("hint-birth").innerHTML = birthHint(v);
       if (!v || (v.length === 6 && validBirth(v))) { document.getElementById("err-birth").innerHTML = ""; t.setAttribute("aria-invalid", "false"); }
     }
@@ -2727,8 +2867,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     } else if ((id = t.getAttribute("data-num"))) {
       part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
       var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it;
-      var error = numericError(t.value, def), rawKey = part || "value";
-      var n = error || !t.value.trim() ? undefined : numericValue(t.value);
+      var n = numericValue(t.value), error = numericError(n, def), rawKey = part || "value";
+      if (error) n = undefined;
       if (error) (a.raw || (a.raw = {}))[rawKey] = t.value;
       else if (a.raw) delete a.raw[rawKey];
       t.setAttribute("aria-invalid", String(!!error));
@@ -2747,6 +2887,12 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (!it) return;
     var was = (card = t.closest(".it-card")) && card.classList.contains("is-on"), now = itemAnswered(it, a);
     if (card) card.classList.toggle("is-on", now);
+    if (card && isAlcoholAmount(id)) {
+      var pairError = card.querySelector("[data-missing-alcohol-part]"), missing = missingAlcoholPart(a);
+      var msg = alcoholPartMessage(missing);
+      pairError.setAttribute("data-missing-alcohol-part", missing);
+      if (pairError.textContent !== msg) pairError.textContent = msg;
+    }
     if ((it.followUp || hasDependents(id)) && was !== now) refreshCard(id); // 추가 질문 칸 표시/숨김
   }
   screenEl.addEventListener("input", function (e) { if (state.screen === "intake") intakeInput(e.target); });
