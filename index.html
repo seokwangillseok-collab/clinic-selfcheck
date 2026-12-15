@@ -414,9 +414,39 @@ html { scroll-padding-top: 84px; }
 .zone { margin-top: 1.1rem; }
 .zone-title { font-size: .9rem; font-weight: 700; color: var(--ink-soft); margin-bottom: .5rem; }
 .zone .picks { margin-top: 0; }
-.pick-herbal { border-width: 2.5px; }
-.pick-herbal .pick-ico { width: 2.6rem; height: 2.6rem; }
-.pick-herbal .pick-title { font-size: 1.15rem; }
+.pick-herbal, .pick-visit { border-width: 2.5px; }
+.pick-herbal .pick-ico, .pick-visit .pick-ico { width: 2.6rem; height: 2.6rem; }
+.pick-herbal .pick-title, .pick-visit .pick-title { font-size: 1.15rem; }
+.body-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .7rem; }
+.body-figure {
+  position: relative; width: min(100%, 280px); margin: .8rem auto 0;
+  aspect-ratio: 200 / 440;
+}
+.body-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  fill: #F6F1E6; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round;
+}
+.body-hits { position: absolute; inset: 0; }
+.body-hit {
+  position: absolute; min-width: 44px; min-height: 44px; padding: 0 .1rem;
+  border: 1.5px solid #CDBFA4; border-radius: 10px; background: rgba(251, 247, 238, .92);
+  color: var(--ink); font-size: .62rem; font-weight: 700; line-height: 1.15; cursor: pointer;
+}
+.body-hit { touch-action: manipulation; }
+.body-hit.on { z-index: 2; background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+.body-hit.focus { z-index: 3; box-shadow: 0 0 0 2px var(--primary); }
+.body-side { position: absolute; top: 0; z-index: 1; font-size: .72rem; font-weight: 700; color: var(--ink-soft); }
+.body-side.left { left: 0; }
+.body-side.right { right: 0; }
+.body-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
+.body-chip {
+  min-height: 44px; padding: .3rem .7rem; border-radius: 999px;
+  border: 2px solid #CDBFA4; background: var(--surface); font-weight: 700; font-size: .85rem; cursor: pointer;
+}
+.body-chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.sev-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.opt.sev { min-height: 48px; }
+.feels { margin-top: .35rem; }
 .sex-need { margin-top: .7rem; padding: .9rem 1rem; border-color: #E8CF97; background: var(--lv2-bg); }
 .sex-need .label { color: var(--lv2); }
 
@@ -768,6 +798,292 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
 </script>
 <script>
+/* 간단 예진(brief)과 상세 예진(yejin).
+ * 상세 문항은 예진 설문지 결과지 칸과 짝을 맞춘다.
+ * 간단에서 받은 주소·기간·아픈 곳·치료·병·약·잠·소화·대소변은 상세에서 다시 묻지 않는다.
+ */
+(function (root, factory) {
+  var data = factory();
+  if (typeof module === "object" && module.exports) module.exports = data;
+  else root.VisitData = data;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  function assign(o, extra) { if (extra) for (var k in extra) o[k] = extra[k]; return o; }
+  function check(id, label, extra) { return assign({ id: id, type: "check", label: label, source: label }, extra); }
+  function single(id, label, options, extra) { return assign({ id: id, type: "single", label: label, options: options, source: label }, extra); }
+  function multi(id, label, options, extra) { return assign({ id: id, type: "multi", label: label, options: options, source: label, clear: options[0] }, extra); }
+  function num(id, label, unit, min, max, step, extra) {
+    return assign({ id: id, type: "number", label: label, unit: unit, min: min, max: max, step: step, source: label }, extra);
+  }
+  function text(id, label, extra) { return assign({ id: id, type: "text", label: label, source: label }, extra); }
+  function compound(id, label, parts, extra) { return assign({ id: id, type: "compound", label: label, parts: parts, source: label }, extra); }
+  function fast(item) { item.unsure = false; return item; }
+
+  var FEELS = ["아픔", "뻐근함", "저림·찌릿", "붓기", "당김"];
+  var FRONT = [
+    { zone: "머리", side: "가운데" }, { zone: "얼굴", side: "가운데" }, { zone: "목", side: "가운데" },
+    { zone: "어깨", side: "오른쪽" }, { zone: "어깨", side: "왼쪽" },
+    { zone: "가슴", side: "가운데" },
+    { zone: "팔", side: "오른쪽" }, { zone: "팔", side: "왼쪽" },
+    { zone: "팔꿈치", side: "오른쪽" }, { zone: "팔꿈치", side: "왼쪽" },
+    { zone: "손목·손", side: "오른쪽" }, { zone: "손목·손", side: "왼쪽" },
+    { zone: "윗배", side: "가운데" }, { zone: "아랫배", side: "가운데" },
+    { zone: "옆구리", side: "오른쪽" }, { zone: "옆구리", side: "왼쪽" },
+    { zone: "허벅지", side: "오른쪽" }, { zone: "허벅지", side: "왼쪽" },
+    { zone: "무릎", side: "오른쪽" }, { zone: "무릎", side: "왼쪽" },
+    { zone: "종아리", side: "오른쪽" }, { zone: "종아리", side: "왼쪽" },
+    { zone: "발목·발", side: "오른쪽" }, { zone: "발목·발", side: "왼쪽" }
+  ];
+  var BACK = [
+    { zone: "머리", side: "가운데" }, { zone: "목", side: "가운데" },
+    { zone: "어깨", side: "오른쪽" }, { zone: "어깨", side: "왼쪽" },
+    { zone: "등", side: "가운데" }, { zone: "허리", side: "가운데" }, { zone: "엉덩이", side: "가운데" },
+    { zone: "팔", side: "오른쪽" }, { zone: "팔", side: "왼쪽" },
+    { zone: "팔꿈치", side: "오른쪽" }, { zone: "팔꿈치", side: "왼쪽" },
+    { zone: "손목·손", side: "오른쪽" }, { zone: "손목·손", side: "왼쪽" },
+    { zone: "옆구리", side: "오른쪽" }, { zone: "옆구리", side: "왼쪽" },
+    { zone: "허벅지", side: "오른쪽" }, { zone: "허벅지", side: "왼쪽" },
+    { zone: "무릎", side: "오른쪽" }, { zone: "무릎", side: "왼쪽" },
+    { zone: "종아리", side: "오른쪽" }, { zone: "종아리", side: "왼쪽" },
+    { zone: "발목·발", side: "오른쪽" }, { zone: "발목·발", side: "왼쪽" }
+  ];
+
+  var brief = {
+    id: "brief",
+    title: "간단 예진",
+    version: "visit-1",
+    intro: "1~2분이면 됩니다. 해당하는 것을 누르고, 없는 항목은 비워 두세요.",
+    sections: [
+      { id: "today", title: "오늘 불편한 것", pageSize: 8, showIf: null, items: [
+        fast(text("today.symptom", "오늘 가장 불편한 곳과 증상을 한 줄로 적어 주세요.", { hint: "예) 오른쪽 허리가 펴지지 않음" })),
+        fast(single("today.duration", "얼마나 됐나요?", ["오늘", "며칠", "몇 주", "몇 달", "1년 이상"])),
+        fast(num("today.severity", "지금 불편한 정도", "점", 0, 10, 1, { hint: "0은 거의 없음, 10은 가장 심함" })),
+        fast({
+          id: "today.body", type: "body", label: "아픈 곳을 그림에서 눌러 주세요.", source: "인체 그림",
+          views: ["front", "back"], zones: { front: FRONT, back: BACK }, feels: FEELS, max: 5,
+          hint: "앞·뒤를 바꿔 가며 누르고, 느낌 하나를 고르세요. 다섯 곳까지, 다시 누르면 지워집니다."
+        })
+      ]},
+      { id: "background", title: "치료 · 병 · 약", pageSize: 12, showIf: null, items: [
+        fast(multi("background.treatment", "이 증상으로 받아 본 치료를 모두 고르세요.", ["없음", "침", "한약", "양약", "주사", "물리치료", "수술"])),
+        fast(single("background.treatment_help", "그때 치료는 도움이 됐나요?", ["도움이 됐다", "조금", "아니었다"], {
+          showIf: { field: "background.treatment", in: ["침", "한약", "양약", "주사", "물리치료", "수술"] }
+        })),
+        fast(multi("background.conditions", "해당되는 병이나 수술을 모두 고르세요.", ["없음", "고혈압", "당뇨", "갑상선", "심장", "위·장", "디스크·협착", "암", "수술"])),
+        fast(text("background.history_note", "병 이름과 시기", { hint: "예) 허리 디스크 시술, 2년 전" })),
+        fast(multi("background.meds", "지금 먹고 있는 약을 모두 고르세요.", ["없음", "혈압약", "혈당약", "진통소염제", "피를 묽게 하는 약", "스테로이드", "수면제"])),
+        fast(text("background.meds_note", "그 밖에 먹는 약이나 건강식품", { hint: "예) 오메가3, 유산균" }))
+      ]},
+      { id: "condition", title: "기본 컨디션", pageSize: 12, showIf: null, items: [
+        fast(multi("condition.sleep", "잠에서 해당하는 것을 모두 고르세요.", ["괜찮다", "잠들기 어렵다", "자다가 깬다", "깨면 다시 잠들기 어렵다", "꿈을 많이 꾼다", "자도 개운하지 않다"])),
+        fast(multi("condition.digest", "소화에서 해당하는 것을 모두 고르세요.", ["괜찮다", "잘 체한다", "더부룩하다", "가스가 찬다", "입맛이 없다", "속이 쓰리다", "울렁거린다"])),
+        fast(multi("condition.stool", "대변에서 해당하는 것을 모두 고르세요.", ["편하다", "변비", "무르다", "설사", "보고 나도 시원하지 않다", "아랫배가 아프다"])),
+        fast(multi("condition.urine", "소변에서 해당하는 것을 모두 고르세요.", ["보통", "자주 본다", "밤에 일어난다", "참기 어렵다", "잔뇨", "새는 느낌"])),
+        fast(text("condition.note", "그 밖에 알려 주실 것", { multiline: true, hint: "임신, 생리, 어지러움, 피부 등" })),
+        fast(multi("condition.safety", "오늘 해당하면 모두 눌러 주세요.", [
+          "임신 중이거나 가능성이 있다",
+          "최근 한 달 안에 다치거나 사고가 있었다",
+          "다리에 힘이 빠지거나 대소변을 참기 어렵다",
+          "가슴이 답답하거나 숨이 찬다"
+        ], { clear: null }))
+      ]}
+    ]
+  };
+
+  var WOMEN = { field: "patient.sex", eq: "여성" };
+  var MEN = { field: "patient.sex", eq: "남성" };
+  var yejin = {
+    id: "yejin",
+    title: "상세 예진",
+    version: "visit-1",
+    intro: "예진 설문지 순서입니다. 간단 예진에서 적은 주소, 기간, 아픈 곳, 치료, 병, 약, 잠·소화·대소변은 다시 묻지 않습니다. 칸에 해당하는 것만 표시하세요.",
+    sections: [
+      { id: "basics", title: "기본과 계기", pageSize: 8, showIf: null, items: [
+        text("basics.job", "직업"),
+        num("basics.height", "키", "cm", 120, 220, 1),
+        num("basics.weight", "체중", "kg", 30, 200, 1),
+        text("basics.trigger", "증상이 생긴 계기", { hint: "예) 무거운 것을 든 뒤, 운동, 출산" })
+      ]},
+      { id: "past", title: "과거력에 더할 것", pageSize: 8, showIf: null, items: [
+        multi("past.dx", "더 해당되는 질환을 모두 고르세요.", ["저혈압", "간질환", "신장질환", "고지혈증", "천식", "빈혈", "우울증", "공황장애", "불안장애"], { clear: null }),
+        text("past.other", "그 밖의 질환")
+      ]},
+      { id: "cold", title: "추위 · 더위", pageSize: 8, showIf: null, items: [
+        single("cold.lean", "추위와 더위 중 더 많이 타는 쪽", ["추위", "더위"]),
+        single("cold.water", "더 좋아하는 물", ["따뜻한 물", "찬 물"]),
+        check("cold.nofan", "여름에도 선풍기나 에어컨 바람이 싫다."),
+        check("cold.flush", "얼굴이나 상체로 자주 열이 오르거나 붉어진다."),
+        check("cold.hands", "손발 증상이 있다."),
+        single("cold.hands_kind", "손발은 어떤 쪽에 가깝나요?", ["찬 편이다", "화끈거려서 찬 곳에 대고 있을 때가 있다"], { dependsOn: "cold.hands" }),
+        check("cold.belly", "배가 찬 편이다."),
+        check("cold.swing", "열이 나고 더웠다가, 다시 열이 식고 추웠다가 하는 때가 자주 있다.")
+      ]},
+      { id: "energy", title: "체력 · 소화에서 더 볼 것", pageSize: 8, showIf: null, note: "입맛, 체함, 속쓰림, 울렁거림은 간단 예진 답을 그대로 씁니다.", items: [
+        single("energy.stamina", "나의 체력은", ["약한 편이며 쉽게 피곤하다", "보통 수준", "체력이 좋다"]),
+        check("energy.upper_pain", "윗배가 아플 때가 종종 있다."),
+        check("energy.sound", "배에서 소리가 자주 난다.")
+      ]},
+      { id: "stool", title: "대변을 더 자세히", pageSize: 8, showIf: null, items: [
+        compound("stool.freq", "대변을 보는 간격과 횟수", [
+          { id: "days", type: "number", label: "", unit: "일", min: 1, max: 30, step: 1 },
+          { id: "times", type: "number", label: "", unit: "번", min: 0, max: 30, step: 1 }
+        ]),
+        check("stool.hold", "변을 보고 싶어도 막상 화장실에 가면 잘 나오지 않는다."),
+        single("stool.shape", "대변 형태", ["① 길고 굵음", "② 가늘거나 무른 편", "③ 물처럼 나옴", "④ 염소똥처럼 동그랗다"]),
+        check("stool.smell", "대변에서 냄새가 많이 나는 편이다."),
+        check("stool.blood", "대변에 피가 섞여 나온다.")
+      ]},
+      { id: "urine", title: "소변을 더 자세히", pageSize: 8, showIf: null, items: [
+        compound("urine.freq", "소변 횟수", [
+          { id: "total", type: "number", label: "하루", unit: "번", min: 0, max: 30, step: 1 },
+          { id: "night", type: "number", label: "밤에", unit: "번", min: 0, max: 15, step: 1 }
+        ]),
+        check("urine.pain", "소변을 볼 때 통증이 있다.")
+      ]},
+      { id: "sleep", title: "잠을 더 자세히", pageSize: 8, showIf: null, items: [
+        num("sleep.hours", "하루에 평균적으로 자는 시간", "시간", 0, 16, 0.5),
+        check("sleep.pills", "수면제나 안정제를 복용한 적이 있다."),
+        check("sleep.caffeine", "카페인에 민감한 편이다.")
+      ]},
+      { id: "mind", title: "심리 · 가슴", pageSize: 8, showIf: null, items: [
+        check("mind.stress", "평소에 스트레스를 많이 받는 편이다."),
+        check("mind.memory", "자꾸 깜빡하거나 잊어버리는 일이 늘어났다."),
+        check("mind.mood", "조급함, 초조, 불안감, 우울감을 자주 느낀다."),
+        check("mind.tight", "가슴이 막힌 듯 답답한 증상이 종종 있다."),
+        check("mind.palp", "가만히 있어도 심장이 두근거리곤 한다."),
+        check("mind.chest", "가슴이 뻐근하거나 통증이 종종 나타난다.")
+      ]},
+      { id: "skin", title: "피부", pageSize: 8, showIf: null, items: [
+        check("skin.itch", "피부가 자주 가렵다."),
+        check("skin.edema", "몸이 잘 붓는 편이다."),
+        multi("skin.parts", "붓는 곳", ["얼굴", "손", "발", "종아리", "전신"], { clear: null, dependsOn: "skin.edema" }),
+        multi("skin.when", "주로 붓는 때", ["오전", "오후"], { clear: null, dependsOn: "skin.edema" })
+      ]},
+      { id: "mouth", title: "입 · 목 · 갈증", pageSize: 8, showIf: null, items: [
+        num("mouth.water", "하루에 마시는 물의 양", "L", 0, 10, 0.5),
+        check("mouth.thirst", "갈증을 자주 느낀다."),
+        check("mouth.sore", "입이나 혀가 잘 헐거나 혓바늘이 자주 돋는다."),
+        check("mouth.bitter", "입에서 쓴 맛이 느껴지는 경우가 있다."),
+        check("mouth.throat", "목에 가래가 걸린 느낌이 있거나 잔기침을 자주 한다."),
+        check("mouth.sputum", "가래가 많이 나온다."),
+        single("mouth.sputum_color", "가래 색", ["흰 색", "누런색", "피가 섞여 나온다"], { dependsOn: "mouth.sputum" }),
+        single("mouth.sputum_amount", "가래 양", ["많다", "적다"], { dependsOn: "mouth.sputum" })
+      ]},
+      { id: "sweat", title: "땀", pageSize: 8, showIf: null, items: [
+        single("sweat.amount", "땀이", ["많다", "보통", "적다"]),
+        check("sweat.easy", "별일을 하지 않았는데도 땀이 많이 난다."),
+        check("sweat.night", "잠을 자다 깼을 때 땀으로 베개가 젖는 경우가 있다.")
+      ]},
+      { id: "breath", title: "호흡", pageSize: 8, showIf: null, items: [
+        single("breath.trouble", "호흡할 때 불편한 점이", ["있다", "없다"]),
+        check("breath.dyspnea", "조금만 움직여도 숨이 자주 찬다."),
+        check("breath.cough", "기침이 자주 나온다."),
+        single("breath.kind", "기침은 어느 쪽에 가깝나요?", ["마른 기침", "가래 섞인 기침"], { dependsOn: "breath.cough" })
+      ]},
+      { id: "female", title: "여성", pageSize: 8, showIf: WOMEN, items: [
+        compound("female.preg", "임신과 출산", [
+          { id: "count", type: "number", label: "임신", unit: "회", min: 0, max: 20, step: 1 },
+          { id: "birth", type: "number", label: "출산", unit: "회", min: 0, max: 20, step: 1 }
+        ]),
+        check("female.menopause", "폐경하였다."),
+        num("female.cycle", "생리 주기", "일", 10, 120, 1),
+        single("female.regular", "생리 주기는", ["규칙적", "불규칙적"]),
+        single("female.flow", "생리 양이", ["많다", "보통이다", "적다"]),
+        single("female.clots", "생리혈 덩어리가", ["많다", "조금 있다", "없다"]),
+        check("female.bleed", "생리기간이 아닐 때에도 출혈이 있는 경우가 있다."),
+        single("female.cramps", "생리통이", ["심하다", "약간 있다", "없다"]),
+        check("female.discharge", "평소 냉이 많다."),
+        single("female.discharge_color", "냉의 색", ["황색", "흰색"], { dependsOn: "female.discharge" }),
+        check("female.genital", "음부가 자주 가렵거나 습한 느낌이 있다.")
+      ]},
+      { id: "male", title: "남성", pageSize: 8, showIf: MEN, items: [
+        check("male.erectile", "예전에 비해 발기력이 떨어졌다."),
+        check("male.premature", "조루 증상이 있다.")
+      ]},
+      { id: "limb", title: "근육 · 관절에서 더 볼 것", pageSize: 8, showIf: null, note: "아픈 부위는 간단 예진의 인체 그림을 그대로 씁니다.", items: [
+        check("limb.numb", "손발이 저리거나 쥐가 날 때가 자주 있다."),
+        check("limb.tremor", "손발이 떨리는 증상이 있다.")
+      ]},
+      { id: "eye", title: "눈", pageSize: 8, showIf: null, items: [
+        check("eye.dry", "눈이 자주 건조하거나 충혈된다."),
+        check("eye.itch", "눈이 자주 가렵다."),
+        check("eye.light", "밝은 빛을 보면 눈부심이 심하다."),
+        check("eye.floater", "눈앞에 날파리 같은 것이 보이곤 한다.")
+      ]},
+      { id: "ear", title: "귀", pageSize: 8, showIf: null, items: [
+        check("ear.pain", "귀가 아프다."),
+        check("ear.tinnitus", "귀에서 소리가 난다."),
+        check("ear.hearing", "남들은 잘 듣는 소리를 나만 못 듣는 경우가 자주 있다.")
+      ]},
+      { id: "nose", title: "코", pageSize: 8, showIf: null, items: [
+        check("nose.snore", "잘 때 코를 자주 곤다."),
+        check("nose.bleed", "코피가 자주 난다."),
+        check("nose.rhinitis", "비염이 있다."),
+        single("nose.season", "비염이 불편한 때", ["환절기에만", "1년 내내"], { dependsOn: "nose.rhinitis" })
+      ]},
+      { id: "face", title: "얼굴 · 머리", pageSize: 8, showIf: null, items: [
+        single("face.color", "평소 얼굴색", ["창백", "붉은편", "보통", "노란편", "어두운편"]),
+        check("face.dark", "다크서클이 심한 편이다."),
+        check("face.dizzy", "자주 어지럽다."),
+        check("face.headache", "두통이 자주 있다."),
+        check("face.heavy", "머리가 무거운 느낌이 들 때가 자주 있다."),
+        check("face.hair", "최근 탈모가 진행되는 것 같다.")
+      ]},
+      { id: "habit", title: "술 · 담배", pageSize: 8, showIf: null, items: [
+        num("habit.freq", "술을 1주일에", "회", 0, 14, 1),
+        multi("habit.kind", "주로 마시는 술", ["소주", "맥주"], { clear: null }),
+        compound("habit.amount", "한 번에 마시는 양", [
+          { id: "amount", type: "number", label: "", unit: "", min: 0, max: 30, step: 0.5 },
+          { id: "unit", type: "single", label: "", options: ["병", "캔"] }
+        ]),
+        compound("habit.smoke", "흡연", [
+          { id: "amount", type: "number", label: "하루", unit: "갑", min: 0, max: 5, step: 0.5 },
+          { id: "years", type: "number", label: "기간", unit: "년", min: 0, max: 80, step: 1 }
+        ])
+      ]}
+    ]
+  };
+
+  function selfCheck(print) {
+    print = print || function () {};
+    var errors = [], forms = [brief, yejin];
+    forms.forEach(function (form) {
+      var ids = Object.create(null);
+      if (!/^[a-z_]+$/.test(form.id)) errors.push("form.id " + form.id);
+      form.sections.forEach(function (s) {
+        if (!s.title) errors.push("section title " + form.id + "/" + s.id);
+        s.items.forEach(function (it) {
+          var where = form.id + "/" + it.id;
+          if (ids[it.id]) errors.push("duplicate " + where);
+          ids[it.id] = it;
+          if (it.id.split(".")[0] !== s.id) errors.push("prefix " + where);
+          if (!it.label || !it.source) errors.push("label " + where);
+          if (it.clear && it.options && it.options.indexOf(it.clear) < 0) errors.push("clear " + where);
+          if ((it.type === "single" || it.type === "multi") && (!it.options || it.options.length < 2)) errors.push("options " + where);
+          if (it.type === "body") {
+            if (!it.zones || !it.zones.front || !it.zones.back || !it.feels || it.feels.length < 2) errors.push("body " + where);
+            ["front", "back"].forEach(function (view) {
+              it.zones[view].forEach(function (z) {
+                if (!z.zone || ["왼쪽", "오른쪽", "가운데"].indexOf(z.side) < 0) errors.push("zone " + where);
+              });
+            });
+          }
+          if (it.dependsOn && !ids[it.dependsOn]) errors.push("dependsOn " + where);
+        });
+      });
+    });
+    if (errors.length) print("VISIT ERRORS:\n  " + errors.join("\n  "));
+    else print("visit forms OK — brief " + brief.sections.reduce(function (n, s) { return n + s.items.length; }, 0) +
+      ", yejin " + yejin.sections.reduce(function (n, s) { return n + s.items.length; }, 0));
+    return errors.length === 0;
+  }
+
+  return { FORMS: [brief, yejin], selfCheck: selfCheck };
+});
+
+</script>
+<script>
 /* 한약 상담 문진표 (v23, 2020-10-06) — SPEC-v2 §4
  * 원천: docs/source/munjin-v23.pdf (1~3쪽). 3쪽 「현재 감정 상태」(사진 9개)와 성명/날짜 칸은 제외.
  * 원문 문장은 각 문항의 `source`에 그대로 보존한다. 화면 문구는 `label`(+ `options`).
@@ -789,6 +1105,15 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   }
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
+
+  function loadVisit() {
+    if (typeof VisitData !== "undefined" && VisitData && VisitData.FORMS) return VisitData;
+    if (typeof require === "function") {
+      try { return require("./visit.js"); } catch (e) { return null; }
+    }
+    return null;
+  }
+  var visitPack = loadVisit();
 
   // ---- 작은 생성 도우미 (출력은 평범한 객체) ----
   function check(id, label, source, extra) { return assign({ id: id, type: "check", label: label, source: source || label, unsure: true }, extra); }
@@ -1283,10 +1608,12 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     print("item-level showIf: " + itemShowIf.join(", "));
     if (errors.length) print("ERRORS:\n  " + errors.join("\n  "));
     else print("OK — ids unique, types valid");
+    if (visitPack && visitPack.selfCheck && !visitPack.selfCheck(print)) return false;
     return errors.length === 0;
   }
 
-  return { FORMS: [form], allItems: allItems, selfCheck: selfCheck };
+  var forms = [form].concat(visitPack && visitPack.FORMS || []);
+  return { FORMS: forms, allItems: allItems, selfCheck: selfCheck };
 });
 
 </script>
@@ -1540,12 +1867,26 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   });
 
   /* ---------- 문진표 데이터 (window.IntakeData, SPEC-v2 §4) ---------- */
-  var FORM_ID = "herbal";
-  function formObj() {
+  function formById(id) {
     var d = window.IntakeData;
-    if (!d || !d.FORMS || !d.FORMS.length) return null;
-    for (var i = 0; i < d.FORMS.length; i++) if (d.FORMS[i].id === FORM_ID) return d.FORMS[i];
-    return d.FORMS[0];
+    if (!d || !d.FORMS) return null;
+    for (var i = 0; i < d.FORMS.length; i++) if (d.FORMS[i].id === id) return d.FORMS[i];
+    return null;
+  }
+  function visitOn() { return !!(state.visit && (state.visit.brief || state.visit.yejin)); }
+  function visitForms() {
+    var list = [];
+    if (!state.visit) return list;
+    if (state.visit.brief || state.visit.yejin) { var b = formById("brief"); if (b) list.push(b); }
+    if (state.visit.yejin) { var y = formById("yejin"); if (y) list.push(y); }
+    return list;
+  }
+  function formObj() {
+    var forms = visitForms();
+    if (!forms.length) return null;
+    var i = state.formIdx || 0;
+    if (i >= forms.length) i = forms.length - 1;
+    return forms[i];
   }
   // 개발 중(빌드 전) intake.js가 아직 없으면 테스트용 스텁을 불러온다. 빌드본에는 해당 없음.
   if (!window.IntakeData && document.querySelector('script[src="data/intake.js"]')) {
@@ -1644,8 +1985,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     return {
       screen: "start",
       patient: { name: "", birth: "", visitType: "", sex: "" },
-      herbal: false,    // 한약 상담 문진표 선택 여부
-      intake: {},       // itemId -> { v: 값, u: 헷갈림, f: 추가 답(followUp) }
+      visit: { brief: false, yejin: false },
+      formIdx: 0,       // visitForms() 안의 현재 문진표
+      intake: {},       // itemId -> { v: 값, u: 헷갈림, f: 추가 답(followUp), face/focus: 인체 그림(제출 안 함) }
       sec: 0,           // 보이는 문진표 페이지 중 현재 인덱스
       saveOffline: false,
       saveRejected: false,
@@ -1677,7 +2019,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   }
   function isDirty() {
     var p = state.patient;
-    if (p.name.trim() || p.birth || p.visitType || p.sex || state.picks.length || state.herbal) return true;
+    if (p.name.trim() || p.birth || p.visitType || p.sex || state.picks.length || visitOn()) return true;
     if (Object.keys(state.intake).some(function (k) { var a = state.intake[k]; return a && (a.u || a.v !== undefined || a.f); })) return true;
     return Object.keys(state.answers).some(function (k) { return state.answers[k].some(function (v) { return v !== null; }); });
   }
@@ -1769,7 +2111,6 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   }
 
   function submissionContent() {
-    var f = formObj();
     return {
       patient: { name: state.patient.name.trim(), birth: state.patient.birth, visitType: state.patient.visitType, sex: state.patient.sex },
       results: state.picks.map(function (id) {
@@ -1780,7 +2121,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
           items: FLAT[id].map(function (it, i) { return { no: it.no, section: it.section, text: it.text, checked: a[i] === true }; })
         };
       }),
-      questionnaires: state.herbal && f ? [buildQuestionnaire(f)] : []
+      questionnaires: visitForms().map(buildQuestionnaire)
     };
   }
 
@@ -1795,8 +2136,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if ("in" in c) return c.in.some(matches);
     return true;
   }
-  function visSections(pruneHidden) {
-    var f = formObj(), sections = [], values = Object.create(null);
+  function visSections(pruneHidden, form) {
+    var f = form || formObj(), sections = [], values = Object.create(null);
     if (!f) return sections;
     f.sections.forEach(function (sec) {
       if (!condOk(sec.showIf, values)) {
@@ -1816,10 +2157,14 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     });
     return sections;
   }
-  function pruneHiddenAnswers() { visSections(true); }
+  function pruneHiddenAnswers() {
+    var forms = visitForms();
+    if (!forms.length) { visSections(true); return; }
+    forms.forEach(function (f) { visSections(true, f); });
+  }
   function isQ(it) { return it.type !== "note"; }
-  function herbalCountText() {
-    var secs = visSections(), count = 0;
+  function formCountText(f) {
+    var secs = visSections(false, f), count = 0;
     secs.forEach(function (entry) { count += entry.items.filter(isQ).length; });
     return secs.length + "개 영역 · 문항 " + count + "개";
   }
@@ -1832,6 +2177,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (type === "number") return !numericError(v, def);
     if (type === "time") return Number.isFinite(v);
     if (type === "text") return typeof v === "string" && v.trim() !== "";
+    if (type === "body") return Array.isArray(v) && v.some(function (m) { return m && m.feel; });
     return v !== "";
   }
   function itemAnswered(it, a) {
@@ -1850,6 +2196,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (type === "number") return String(v) + (unit || "");
     if (type === "time") return hourLabel(v);
     if (type === "text") return v.trim();
+    if (type === "body" && Array.isArray(v)) return v.filter(function (m) { return m && m.feel; }).map(function (m) {
+      return (m.view === "back" ? "뒤" : "앞") + " " + m.side + " " + m.zone + " " + m.feel;
+    }).join(", ");
     return String(v);
   }
   function fuLabel(fu) { return String(fu.label || "").replace(/[?？]\s*$/, ""); }
@@ -1858,6 +2207,14 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (!answered && !(a && a.u && hasUnsure(it))) return null;
     var o = { itemId: it.id, section: sec.title, question: it.label, type: it.type, value: null, display: "헷갈림", unsure: !answered };
     if (!answered) return o;
+    if (it.type === "body") {
+      var marks = (Array.isArray(a.v) ? a.v : []).filter(function (m) {
+        return m && m.view && m.zone && m.side && m.feel;
+      }).map(function (m) { return { view: m.view, zone: m.zone, side: m.side, feel: m.feel }; });
+      o.value = marks;
+      o.display = valDisplay("body", marks);
+      return o;
+    }
     if (it.type === "compound") {
       var val = {}, parts = [];
       (it.parts || []).forEach(function (p) {
@@ -1878,7 +2235,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   }
   function buildQuestionnaire(f) {
     var answers = [], total = 0;
-    visSections().forEach(function (entry) {
+    visSections(false, f).forEach(function (entry) {
       entry.items.forEach(function (it) {
         if (!isQ(it)) return;
         total++;
@@ -1998,7 +2355,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<div class="field" role="group" aria-labelledby="lbl-visit"><div class="label" id="lbl-visit">진료 구분 <span class="tag">필수</span></div>' +
         '<div class="seg">' + vbtn("초진", "처음 오셨어요") + vbtn("재진", "다시 오셨어요") + "</div>" +
         '<div class="err" id="err-visit" role="alert"></div></div>' +
-        '<div class="field" role="group" aria-labelledby="lbl-sex"><div class="label" id="lbl-sex">성별 <span class="tag optional">문진표 작성 시 필요</span></div>' +
+        '<div class="field" role="group" aria-labelledby="lbl-sex"><div class="label" id="lbl-sex">성별 <span class="tag optional">상세 예진 작성 시 필요</span></div>' +
         sexButtons() + '<div class="err" id="err-sex" role="alert"></div></div>' +
         "</div>" +
         '<div class="spacer"></div>' +
@@ -2017,19 +2374,25 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
           '<span class="pick-foot"><span class="pick-meta">문항 ' + n + "개" + (done ? " · " + done + "개 답함" : "") + "</span>" +
           pickState(on) + "</span></button>";
       }).join("");
-      var f = formObj(), herbal = "";
-      if (f) {
-        herbal = '<section class="zone zone-herbal"><h2 class="zone-title">상담 문진표</h2>' +
-          '<button type="button" class="pick pick-herbal" data-action="pick-herbal" data-testid="pick-herbal" aria-pressed="' + state.herbal + '">' +
-          '<span class="pick-top"><span class="pick-ico">' + I.herb + '</span><span class="pick-title">' + esc(f.title) + "</span></span>" +
-          '<span class="pick-desc">체질과 평소 몸 상태를 자세히 여쭤보는 문진표예요. 모든 문항은 아는 만큼만 답하시면 됩니다.</span>' +
-          '<span class="pick-foot"><span class="pick-meta" id="herbal-count" aria-live="polite">' + herbalCountText() + "</span>" + pickState(state.herbal) + "</span></button>" +
-          (state.herbal && !state.patient.sex ? '<div class="sex-need card" id="sex-need"><p class="label">문진표에는 성별이 필요해요</p>' + sexButtons() + "</div>" : "") +
+      var visit = "";
+      if (formById("brief")) {
+        function visitCard(id, desc, on) {
+          var form = formById(id);
+          return '<button type="button" class="pick pick-visit" data-action="pick-visit" data-id="' + id + '" data-testid="pick-' + id + '" aria-pressed="' + on + '">' +
+            '<span class="pick-top"><span class="pick-ico">' + I.herb + '</span><span class="pick-title">' + esc(form.title) + "</span></span>" +
+            '<span class="pick-desc">' + esc(desc) + "</span>" +
+            '<span class="pick-foot"><span class="pick-meta" id="' + id + '-count" aria-live="polite">' + formCountText(form) + "</span>" + pickState(on) + "</span></button>";
+        }
+        visit = '<section class="zone zone-herbal"><h2 class="zone-title">예진</h2><div class="picks">' +
+          visitCard("brief", "1~2분이면 됩니다. 오늘 불편한 곳, 아픈 부위, 치료와 병, 잠·소화·대소변을 짧게 적습니다.", state.visit.brief) +
+          visitCard("yejin", "예진 설문지를 이어서 적습니다. 간단 예진을 먼저 하고, 이미 적은 내용은 다시 묻지 않습니다.", state.visit.yejin) +
+          "</div>" +
+          (state.visit.yejin && !state.patient.sex ? '<div class="sex-need card" id="sex-need"><p class="label">상세 예진에는 성별이 필요해요</p>' + sexButtons() + "</div>" : "") +
           "</section>";
       }
       return '<h1 class="title" tabindex="-1" data-focus>무엇을 작성할까요?</h1>' +
         '<p class="lead">필요한 것을 <b>여러 개</b> 골라도 됩니다.</p>' +
-        herbal +
+        visit +
         '<section class="zone"><h2 class="zone-title">자가진단 체크리스트</h2><div class="picks">' + cards + "</div></section>" +
         '<div class="spacer"></div>' +
         '<div class="dock"><p class="dock-info" id="pick-count" aria-live="polite">' + pickCountText() + "</p>" +
@@ -2039,28 +2402,31 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     },
 
     intake: function () {
-      var f = formObj(), sections = visSections(), pages = intakePages(sections);
+      var forms = visitForms(), f = formObj(), sections = visSections(false, f), pages = intakePages(sections);
       if (!f || !pages.length) return '<p class="lead">문진표를 불러오지 못했습니다.</p>';
       if (state.sec >= pages.length) state.sec = pages.length - 1;
       if (state.sec < 0) state.sec = 0;
       var page = pages[state.sec], sec = page.section, n = pages.length, last = state.sec === n - 1;
+      var formLast = state.formIdx >= forms.length - 1;
       var sectionNumber = page.sectionNumber;
       var title = esc(sec.title) + (page.total > 1 ? ' <small class="page-number">(' + page.number + "/" + page.total + ")</small>" : "");
       var nxt = -1; for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { nxt = i; break; }
-      var nextLabel = !last ? "다음 영역" : nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : "확인 화면으로";
+      var nextLabel = !last ? "다음 영역" : !formLast ? "다음: " + forms[state.formIdx + 1].title : nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : "확인 화면으로";
+      var backLabel = state.sec > 0 ? "이전 영역" : state.formIdx > 0 ? "이전: " + forms[state.formIdx - 1].title : "작성할 것 선택";
       return '<div class="q-top">' +
         '<button type="button" class="btn btn-ghost" data-action="to-picks" data-testid="to-picks">' + I.back + "<span>작성할 것 선택</span></button></div>" +
-        '<div class="q-meta"><div class="q-cl"><p class="eyebrow">' + I.herb + "<span>" + esc(f.title) + "</span></p></div>" +
+        '<div class="q-meta"><div class="q-cl"><p class="eyebrow">' + I.herb + "<span>" + esc(f.title) + (forms.length > 1 ? ' <small class="q-of">(' + (state.formIdx + 1) + "/" + forms.length + ")</small>" : "") + "</span></p></div>" +
         '<p class="q-count" aria-label="' + sections.length + "개 영역 중 " + sectionNumber + '번째">영역 <b>' + sectionNumber + "</b> / " + sections.length + "</p></div>" +
         '<div class="progress" role="progressbar" aria-label="문진표 진행" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + (state.sec + 1) + '"><i style="width:' + ((state.sec + 1) / n * 100) + '%"></i></div>' +
         '<h1 class="title sec-title" tabindex="-1" data-focus data-testid="page-' + esc(sec.id) + "-" + page.number + '">' + title + "</h1>" +
         (state.sec === 0 && f.intro ? '<p class="intro card">' + I.info + "<span>" + questionHtml(f.intro) + "</span></p>" : "") +
+        briefRecap() +
         '<p class="lead sec-lead">해당하는 것만 표시하세요. 모르면 비워 두셔도 됩니다.</p>' +
         (sec.note && (page.number === 1 || sec.id === "temper") ? '<p class="note-box">' + I.info + "<span>" + questionHtml(sec.note) + "</span></p>" : "") +
         renderSectionItems(page.groups) +
         '<div class="spacer"></div>' +
         '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="sec-next" data-testid="sec-next"><span>' + esc(nextLabel) + "</span>" + I.next + "</button>" +
-        '<div class="nav-row">' + backBtn(state.sec > 0 ? "이전 영역" : "작성할 것 선택", "sec-prev", "sec-prev") + "</div></div>";
+        '<div class="nav-row">' + backBtn(backLabel, "sec-prev", "sec-prev") + "</div></div>";
     },
 
     q: function () { return state.mode === "list" ? renderList() : renderSingle(); },
@@ -2098,18 +2464,16 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
           '<p class="sum-cnt"><b>' + L.count + "</b> / " + L.total + "개 해당</p>" + verdictHtml(L) +
           '<button type="button" class="btn btn-ghost sum-edit" data-action="edit-cl" data-id="' + id + '" data-testid="edit-' + id + '">' + I.edit + "<span>답 고치기</span></button></section>";
       }).join("");
-      var herbalCard = "";
-      var f = formObj();
-      if (state.herbal && f) {
+      var visitCards = visitForms().map(function (f) {
         var q = buildQuestionnaire(f), un = q.answers.length - q.answeredCount;
-        herbalCard = '<section class="sum-card card" data-testid="sum-herbal"><div class="sum-card-head"><span class="pick-ico">' + I.herb + "</span><h3>" + esc(f.title) + "</h3></div>" +
+        return '<section class="sum-card card" data-testid="sum-' + esc(f.id) + '"><div class="sum-card-head"><span class="pick-ico">' + I.herb + "</span><h3>" + esc(f.title) + "</h3></div>" +
           '<p class="sum-cnt"><b>' + q.answeredCount + "</b> / " + q.totalCount + "개 답함" + (un ? ' · <span class="unsure-tag">헷갈림 ' + un + "개</span>" : "") + "</p>" +
-          '<ul class="sec-sum">' + visSections().map(function (entry) {
+          '<ul class="sec-sum">' + visSections(false, f).map(function (entry) {
             var st = secStats(entry.items);
             return '<li><span class="ss-t">' + esc(entry.section.title) + '</span><span class="ss-n">' + (st.answered || st.unsure ? "답 " + st.answered + (st.unsure ? " · 헷갈림 " + st.unsure : "") : "—") + "</span></li>";
           }).join("") + "</ul>" +
-          '<button type="button" class="btn btn-ghost sum-edit" data-action="edit-herbal" data-testid="edit-herbal">' + I.edit + "<span>문진표 고치기</span></button></section>";
-      }
+          '<button type="button" class="btn btn-ghost sum-edit" data-action="edit-visit" data-form="' + esc(f.id) + '" data-testid="edit-' + esc(f.id) + '">' + I.edit + "<span>고치기</span></button></section>";
+      }).join("");
       return '<h1 class="title" tabindex="-1" data-focus>마지막으로 확인해 주세요</h1>' +
         '<p class="lead">내용이 맞으면 아래 <span class="nw">「제출하기」를</span> 눌러 주세요.</p>' +
         '<section class="sum-patient card"><dl>' +
@@ -2118,7 +2482,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         "<div><dt>진료 구분</dt><dd>" + esc(p.visitType) + "</dd></div>" +
         "<div><dt>성별</dt><dd>" + (p.sex ? esc(p.sex) : '<span style="color:var(--ink-soft);font-weight:500">입력 안 함</span>') + "</dd></div></dl>" +
         '<button type="button" class="btn btn-ghost sum-edit" data-action="to-info" data-testid="edit-info">' + I.edit + "<span>정보 고치기</span></button></section>" +
-        herbalCard + cards +
+        visitCards + cards +
         '<div class="spacer"></div>' +
         '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="submit" data-testid="submit"' + (state.submitting ? " disabled" : "") + "><span>제출하기</span>" + I.send + "</button>" +
         '<p class="submit-note">제출하시면 결과가 원장님께 전달됩니다.</p>' +
@@ -2266,7 +2630,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text) ? Number(text) : NaN;
   }
   function isAlcoholAmount(id) {
-    return id === "taste.alcohol_usual" || id === "taste.alcohol_max";
+    return id === "taste.alcohol_usual" || id === "taste.alcohol_max" || id === "habit.amount";
   }
   function numericError(n, def) {
     if (n === undefined) return "";
@@ -2286,8 +2650,13 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (Number.isFinite(v.amount)) return v.unit ? "" : "unit";
     return v.unit ? "amount" : "";
   }
-  function alcoholPartMessage(missing) {
-    return missing === "amount" ? "마신 양도 적어 주세요." : missing === "unit" ? "잔, 병, 캔 중 하나를 골라 주세요." : "";
+  function alcoholPartMessage(missing, it) {
+    if (missing === "amount") return "마신 양도 적어 주세요.";
+    if (missing !== "unit") return "";
+    var unitPart = null;
+    (it && it.parts || []).forEach(function (p) { if (p.id === "unit") unitPart = p; });
+    var opts = unitPart && unitPart.options && unitPart.options.length ? unitPart.options.join(", ") : "잔, 병, 캔";
+    return opts + " 중 하나를 골라 주세요.";
   }
   function numberCtl(id, part, def, v, label) {
     var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
@@ -2306,6 +2675,86 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     var key = part ? id + "-" + part : id, opts = '<option value="">선택 안 함</option>';
     for (var h = 0; h < 24; h++) opts += '<option value="' + h + '"' + (v === h ? " selected" : "") + ">" + h + "시 (" + (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시)</option>";
     return '<select class="input sel" data-time="' + esc(id) + '"' + (part ? ' data-part="' + esc(part) + '"' : "") + ' data-testid="item-' + esc(key) + '" aria-label="' + esc(label) + '">' + opts + "</select>";
+  }
+  var ZONE_BOX = {
+    front: {
+      "머리|가운데": [36, 1, 28, 8], "얼굴|가운데": [38, 9.5, 24, 6.5], "목|가운데": [42, 16.2, 16, 4.2],
+      "어깨|오른쪽": [12, 20, 24, 6], "어깨|왼쪽": [64, 20, 24, 6], "가슴|가운데": [36, 23.5, 28, 7],
+      "팔|오른쪽": [4, 26.5, 16, 8], "팔|왼쪽": [80, 26.5, 16, 8],
+      "팔꿈치|오른쪽": [2, 35, 16, 5], "팔꿈치|왼쪽": [82, 35, 16, 5],
+      "손목·손|오른쪽": [0, 40.5, 18, 6], "손목·손|왼쪽": [82, 40.5, 18, 6],
+      "윗배|가운데": [36, 31, 28, 7], "아랫배|가운데": [36, 38.5, 28, 7.5],
+      "옆구리|오른쪽": [20, 31, 14, 14], "옆구리|왼쪽": [66, 31, 14, 14],
+      "허벅지|오른쪽": [32, 48, 16, 12], "허벅지|왼쪽": [52, 48, 16, 12],
+      "무릎|오른쪽": [32, 61, 16, 6], "무릎|왼쪽": [52, 61, 16, 6],
+      "종아리|오른쪽": [33, 68, 15, 12], "종아리|왼쪽": [52, 68, 15, 12],
+      "발목·발|오른쪽": [30, 81, 17, 11], "발목·발|왼쪽": [53, 81, 17, 11]
+    },
+    back: {
+      "머리|가운데": [36, 1, 28, 8], "목|가운데": [42, 10, 16, 5],
+      "어깨|왼쪽": [12, 16, 24, 6], "어깨|오른쪽": [64, 16, 24, 6],
+      "등|가운데": [34, 22, 32, 11], "허리|가운데": [34, 34, 32, 8], "엉덩이|가운데": [32, 43, 36, 8],
+      "팔|왼쪽": [4, 22, 16, 8], "팔|오른쪽": [80, 22, 16, 8],
+      "팔꿈치|왼쪽": [2, 31, 16, 5], "팔꿈치|오른쪽": [82, 31, 16, 5],
+      "손목·손|왼쪽": [0, 36.5, 18, 6], "손목·손|오른쪽": [82, 36.5, 18, 6],
+      "옆구리|왼쪽": [18, 28, 14, 14], "옆구리|오른쪽": [68, 28, 14, 14],
+      "허벅지|왼쪽": [32, 52, 16, 12], "허벅지|오른쪽": [52, 52, 16, 12],
+      "무릎|왼쪽": [32, 65, 16, 6], "무릎|오른쪽": [52, 65, 16, 6],
+      "종아리|왼쪽": [33, 72, 15, 11], "종아리|오른쪽": [52, 72, 15, 11],
+      "발목·발|왼쪽": [30, 84, 17, 10], "발목·발|오른쪽": [53, 84, 17, 10]
+    }
+  };
+  function bodySvg() {
+    return '<svg class="body-svg" viewBox="0 0 200 440" aria-hidden="true">' +
+      '<ellipse cx="100" cy="36" rx="26" ry="30"/>' +
+      '<path d="M90 64h20v18H90z"/>' +
+      '<path d="M68 84c-22 10-34 36-38 78l24 8c6-36 12-58 26-68z"/>' +
+      '<path d="M132 84c22 10 34 36 38 78l-24 8c-6-36-12-58-26-68z"/>' +
+      '<path d="M72 82h56c10 36 10 78 4 112H68c-6-34-6-76 4-112z"/>' +
+      '<path d="M74 196c-2 48 0 92 6 150h16c-2-52-4-96 0-150z"/>' +
+      '<path d="M126 196c2 48 0 92-6 150h-16c2-52 4-96 0-150z"/>' +
+      "</svg>";
+  }
+  function renderBody(it, a) {
+    var marks = Array.isArray(a.v) ? a.v : [];
+    var face = a.face === "back" ? "back" : "front";
+    var focus = marks.length ? Math.min(Math.max(0, a.focus || 0), marks.length - 1) : 0;
+    var zones = (it.zones && it.zones[face]) || [];
+    var leftName = face === "back" ? "왼쪽" : "오른쪽";
+    var rightName = face === "back" ? "오른쪽" : "왼쪽";
+    var hits = zones.map(function (z, i) {
+      var on = marks.some(function (m) { return m.view === face && m.zone === z.zone && m.side === z.side; });
+      var focused = on && marks[focus] && marks[focus].view === face && marks[focus].zone === z.zone && marks[focus].side === z.side;
+      var box = (ZONE_BOX[face] || {})[z.zone + "|" + z.side] || [40, 40, 18, 6];
+      return '<button type="button" class="body-hit' + (on ? " on" : "") + (focused ? " focus" : "") + '" data-action="i-zone" data-item="' + esc(it.id) + '" data-view="' + face + '" data-zone="' + esc(z.zone) + '" data-side="' + esc(z.side) + '" data-testid="zone-' + face + "-" + i + '" aria-pressed="' + on + '" aria-label="' + esc(z.side + " " + z.zone) + '" style="left:' + box[0] + "%;top:" + box[1] + "%;width:" + box[2] + "%;height:" + box[3] + '%">' + esc(z.zone) + "</button>";
+    }).join("");
+    var cur = marks[focus];
+    var feels = "";
+    if (cur) {
+      feels = '<p class="part-lbl">' + esc((cur.view === "back" ? "뒤" : "앞") + " · " + cur.side + " " + cur.zone) + " 느낌</p>" +
+        '<div class="opts-grid feels" role="group" aria-label="느낌">' + (it.feels || []).map(function (feel, i) {
+          return '<button type="button" class="opt" data-action="i-feel" data-item="' + esc(it.id) + '" data-feel="' + esc(feel) + '" data-testid="feel-' + i + '" aria-pressed="' + (cur.feel === feel) + '"><span class="ck">' + I.check + "</span><span>" + esc(feel) + "</span></button>";
+        }).join("") + "</div>" +
+        (cur.feel ? "" : '<p class="hint num-error">느낌을 하나 골라 주세요.</p>');
+    }
+    var chips = marks.map(function (m, i) {
+      return '<button type="button" class="body-chip' + (i === focus ? " on" : "") + '" data-action="i-focus" data-item="' + esc(it.id) + '" data-i="' + i + '" data-testid="mark-' + i + '">' +
+        esc((m.view === "back" ? "뒤" : "앞") + " " + m.side + " " + m.zone + (m.feel ? " · " + m.feel : " · 느낌")) + "</button>";
+    }).join("");
+    return '<div class="body-tabs" role="group" aria-label="앞뒤">' +
+      '<button type="button" class="opt" data-action="i-face" data-item="' + esc(it.id) + '" data-face="front" data-testid="face-front" aria-pressed="' + (face === "front") + '">앞</button>' +
+      '<button type="button" class="opt" data-action="i-face" data-item="' + esc(it.id) + '" data-face="back" data-testid="face-back" aria-pressed="' + (face === "back") + '">뒤</button></div>' +
+      '<div class="body-figure" data-face="' + face + '"><span class="body-side left">' + leftName + '</span><span class="body-side right">' + rightName + "</span>" +
+      bodySvg() + '<div class="body-hits">' + hits + "</div></div>" +
+      '<p class="hint">표시 ' + marks.length + " / " + (it.max || 5) + "곳. 그림의 왼쪽·오른쪽은 환자분 몸 기준입니다.</p>" +
+      (chips ? '<div class="body-chips">' + chips + "</div>" : "") + feels;
+  }
+  function severityChips(it, v) {
+    var html = "";
+    for (var n = 0; n <= 10; n++) {
+      html += '<button type="button" class="opt sev" data-action="i-sev" data-item="' + esc(it.id) + '" data-n="' + n + '" data-testid="sev-' + n + '" aria-pressed="' + (v === n) + '"><span>' + n + "</span></button>";
+    }
+    return '<div class="opts-grid sev-grid" role="group" aria-label="' + esc(it.label) + '">' + html + "</div>";
   }
   function textCtl(id, part, def, v, label, hintAttr) {
     var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
@@ -2328,7 +2777,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<span class="tick">' + I.check + '</span><span class="it-check-t">' + questionHtml(it.label) + "</span></button>";
     } else {
       if (!it.hideLabel) head = '<p class="it-q">' + questionHtml(it.label) + "</p>";
-      if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi", it.label, hintAttr);
+      if (it.id === "today.severity") body = severityChips(it, v);
+      else if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi", it.label, hintAttr);
       else if (it.type === "number") body = numberCtl(it.id, null, it, v, it.label);
       else if (it.type === "time") body = timeCtl(it.id, null, v, it.label);
       else if (it.type === "text") body = textCtl(it.id, null, it, v, it.label, hintAttr);
@@ -2344,9 +2794,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         }).join("") + "</div>";
         if (amountUnit) {
           var missing = missingAlcoholPart(a);
-          body += '<p class="hint num-error amount-error" id="' + esc(pairErrorId) + '" data-missing-alcohol-part="' + missing + '" aria-live="polite">' + alcoholPartMessage(missing) + "</p>";
+          body += '<p class="hint num-error amount-error" id="' + esc(pairErrorId) + '" data-missing-alcohol-part="' + missing + '" aria-live="polite">' + alcoholPartMessage(missing, it) + "</p>";
         }
-      }
+      } else if (it.type === "body") body = renderBody(it, a);
     }
     var fu = it.followUp && answered ? '<div class="fu"><label class="part-lbl" for="fu-' + esc(it.id) + '">' + esc(it.followUp.label || "") + "</label>" +
       '<input class="input" id="fu-' + esc(it.id) + '" type="text" autocomplete="off" maxlength="200" data-fu="' + esc(it.id) + '" data-testid="fu-' + esc(it.id) + '" value="' + esc(a.f || "") + '"></div>' : "";
@@ -2354,7 +2804,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       '<span class="q">?</span><span>헷갈려요</span></button></div>' : "";
     var st = answered ? " is-on" : a.u && hasUnsure(it) ? " is-unsure" : "";
     var temper = it.id.indexOf("temper.") === 0;
-    return '<div class="it-card card' + (temper ? " temper-item" : "") + st + '" data-card="' + esc(it.id) + '">' + head + hint + body + fu + uns + "</div>";
+    var pending = it.type === "body" && Array.isArray(v) && v.some(function (m) { return m && !m.feel; });
+    return '<div class="it-card card' + (temper ? " temper-item" : "") + st + '" data-card="' + esc(it.id) + '"' + (pending ? ' data-body-pending="1"' : "") + ">" + head + hint + body + fu + uns + "</div>";
   }
   function itemById(id) {
     var f = formObj(); if (!f) return null;
@@ -2387,7 +2838,42 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     });
   }
   function ia(id) { return state.intake[id] || (state.intake[id] = {}); }
-  function startIntake(atEnd) { state.sec = atEnd ? Math.max(0, intakePages().length - 1) : 0; go("intake"); }
+  function startIntake(atEnd) {
+    var forms = visitForms();
+    if (!forms.length) { go("pick"); return; }
+    if (atEnd) {
+      state.formIdx = forms.length - 1;
+      state.sec = Math.max(0, intakePages().length - 1);
+    } else {
+      state.formIdx = 0;
+      state.sec = 0;
+    }
+    go("intake");
+  }
+  function finishIntakeForm() {
+    if (state.formIdx < visitForms().length - 1) {
+      state.formIdx++;
+      state.sec = 0;
+      go("intake");
+      return;
+    }
+    afterIntake();
+  }
+  function briefRecap() {
+    var current = formObj();
+    if (!current || current.id !== "yejin" || state.sec !== 0) return "";
+    var brief = formById("brief");
+    if (!brief) return "";
+    var bits = [];
+    visSections(false, brief).forEach(function (entry) {
+      entry.items.forEach(function (it) {
+        var o = answerOf(it, entry.section);
+        if (o && !o.unsure && o.display) bits.push(o.display);
+      });
+    });
+    if (!bits.length) return "";
+    return '<p class="note-box" data-testid="brief-recap">' + I.info + "<span>간단 예진에서 적은 내용: " + esc(bits.join(" · ")) + "</span></p>";
+  }
   function afterIntake() {
     var idx = -1;
     for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { idx = i; break; }
@@ -2407,7 +2893,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     return "예: 1956년 3월 12일생 → <b>560312</b>";
   }
   function validBirth(b) { var m = +b.slice(2, 4), d = +b.slice(4, 6); return m >= 1 && m <= 12 && d >= 1 && d <= 31; }
-  function pickCountText() { var n = state.picks.length + (state.herbal ? 1 : 0); return n ? "<b>" + n + "개</b> 선택했어요" : "하나 이상 골라 주세요"; }
+  function pickCountText() {
+    var n = state.picks.length + (state.visit.brief ? 1 : 0) + (state.visit.yejin ? 1 : 0);
+    return n ? "<b>" + n + "개</b> 선택했어요" : "하나 이상 골라 주세요";
+  }
 
   function clHeader(id) {
     var c = BY_ID[id];
@@ -2417,7 +2906,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
   function renderSingle() {
     var id = curId(), items = FLAT[id], it = items[state.qi], a = ans(id), v = a[state.qi], n = items.length;
-    var prevLabel = state.qi > 0 ? "이전 문항" : state.cur > 0 ? "이전 결과" : "체크리스트 선택";
+    var prevLabel = state.qi > 0 ? "이전 문항" : state.cur > 0 ? "이전 결과" : visitOn() ? "예진으로" : "체크리스트 선택";
     return '<div class="q-top">' +
       '<button type="button" class="btn btn-ghost" data-action="to-picks" data-testid="to-picks">' + I.back + "<span>체크리스트 선택</span></button>" +
       '<button type="button" class="btn chip" data-action="mode" data-testid="mode-toggle">' + I.list + "<span>목록 보기</span></button></div>" +
@@ -2441,7 +2930,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       html += '<button type="button" class="list-item" role="checkbox" data-action="toggle" data-i="' + i + '" data-testid="list-item-' + it.no + '" aria-checked="' + (a[i] === true) + '">' +
         '<span class="tick">' + I.check + '</span><span class="txt"><span class="no">' + it.no + ".</span> " + questionHtml(it.text) + "</span></button>";
     });
-    var prevLabel = state.cur > 0 ? "이전 결과" : "체크리스트 선택";
+    var prevLabel = state.cur > 0 ? "이전 결과" : visitOn() ? "예진으로" : "체크리스트 선택";
     return '<div class="q-top">' + backBtn(prevLabel, "prev", "prev") +
       '<button type="button" class="btn chip" data-action="mode" data-testid="mode-toggle">' + I.single + "<span>한 문항씩</span></button></div>" +
       '<div class="q-meta">' + clHeader(id) + "</div>" +
@@ -2512,7 +3001,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function prev() {
     if (state.mode === "single" && state.qi > 0) { state.qi--; rerenderQuestion(); return; }
     if (state.cur > 0) { state.cur--; go("result"); return; }
-    if (state.herbal && formObj()) { startIntake(true); return; }
+    if (visitOn()) { startIntake(true); return; }
     go("pick");
   }
 
@@ -2610,35 +3099,42 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       document.getElementById("pick-count").innerHTML = pickCountText();
       var e = document.getElementById("err-pick"); if (e) e.innerHTML = "";
     },
-    "pick-herbal": function () {
-      state.herbal = !state.herbal;
+    "pick-visit": function (el) {
+      var id = el.getAttribute("data-id");
+      if (id === "yejin") {
+        if (state.visit.yejin) state.visit.yejin = false;
+        else { state.visit.yejin = true; state.visit.brief = true; }
+      } else if (id === "brief") {
+        if (state.visit.brief) { state.visit.brief = false; state.visit.yejin = false; }
+        else state.visit.brief = true;
+      }
       go("pick", { keepScroll: true, noFocus: true });
-      var b = $('[data-testid="pick-herbal"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
+      var b = $('[data-testid="pick-' + id + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
     },
     sex: function (el) {
       var v = el.getAttribute("data-v");
       state.patient.sex = state.patient.sex === v ? "" : v;
       pruneHiddenAnswers();
       if (state.screen === "pick") {
-        // 선택 즉시 안내 상자를 닫지 않고 상태만 표시(다시 누르면 해제 가능)
-        $("#herbal-count").textContent = herbalCountText();
+        var yc = document.getElementById("yejin-count"), yf = formById("yejin");
+        if (yc && yf) yc.textContent = formCountText(yf);
         var e0 = document.getElementById("err-pick"); if (e0) e0.innerHTML = "";
       }
       Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="sex"]'), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-v") === state.patient.sex ? "true" : "false"); });
     },
     "picks-next": function () {
-      if (!state.picks.length && !state.herbal) {
+      if (!state.picks.length && !visitOn()) {
         document.getElementById("err-pick").innerHTML = I.alert + "<span>작성할 것을 하나 이상 골라 주세요.</span>";
         return;
       }
-      if (state.herbal && !state.patient.sex) {
-        document.getElementById("err-pick").innerHTML = I.alert + "<span>문진표를 작성하시려면 성별을 골라 주세요.</span>";
+      if (state.visit.yejin && !state.patient.sex) {
+        document.getElementById("err-pick").innerHTML = I.alert + "<span>상세 예진에는 성별이 필요해요.</span>";
         var sn = document.getElementById("sex-need");
         if (sn) { sn.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); var sb = sn.querySelector("button"); if (sb) try { sb.focus({ preventScroll: true }); } catch (e) {} }
         return;
       }
       state.picks.forEach(ans);
-      if (state.herbal && formObj()) { startIntake(false); return; }
+      if (visitOn()) { startIntake(false); return; }
       var idx = -1;
       for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { idx = i; break; }
       if (idx < 0) go("summary"); else startQuestions(idx);
@@ -2671,11 +3167,24 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     "result-edit": function () { startQuestions(state.cur, true); },
     "summary-back": function () {
       if (state.picks.length) { state.cur = state.picks.length - 1; go("result"); }
-      else if (state.herbal) startIntake(true);
+      else if (visitOn()) startIntake(true);
       else go("pick");
     },
-    "edit-herbal": function () { startIntake(false); },
+    "edit-visit": function (el) {
+      var id = el.getAttribute("data-form"), forms = visitForms(), idx = 0;
+      for (var i = 0; i < forms.length; i++) if (forms[i].id === id) idx = i;
+      state.formIdx = idx;
+      state.sec = 0;
+      go("intake");
+    },
     "sec-next": function () {
+      var pending = $("[data-body-pending]");
+      if (pending) {
+        var feel = pending.querySelector("[data-action='i-feel']") || pending;
+        try { feel.focus(); } catch (e) {}
+        pending.scrollIntoView({ block: "center" });
+        return;
+      }
       var invalid = $('[data-num][aria-invalid="true"]');
       if (!invalid) {
         var incomplete = $('[data-missing-alcohol-part]:not([data-missing-alcohol-part=""])');
@@ -2686,17 +3195,27 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       }
       if (invalid) { invalid.focus(); invalid.scrollIntoView({ block: "center" }); return; }
       if (state.sec < intakePages().length - 1) { state.sec++; go("intake"); return; }
-      if (buildQuestionnaire(formObj()).answers.length) { afterIntake(); return; }
+      var title = (formObj() && formObj().title) || "문진표";
+      if (buildQuestionnaire(formObj()).answers.length) { finishIntakeForm(); return; }
       openModal({
         icon: I.alert,
-        title: "문진표에 아무것도 표시하지 않으셨어요. 그대로 넘어갈까요?",
+        title: title + "에 아무것도 표시하지 않으셨어요. 그대로 넘어갈까요?",
         actions: [
           { label: "문진표로 돌아가기", cls: "btn-secondary", testid: "empty-intake-return", fn: function () { closeModal(); } },
-          { label: "그대로 진행", cls: "btn-primary", testid: "empty-intake-proceed", fn: function () { closeModal(true); afterIntake(); } }
+          { label: "그대로 진행", cls: "btn-primary", testid: "empty-intake-proceed", fn: function () { closeModal(true); finishIntakeForm(); } }
         ]
       });
     },
-    "sec-prev": function () { if (state.sec > 0) { state.sec--; go("intake"); } else go("pick"); },
+    "sec-prev": function () {
+      if (state.sec > 0) { state.sec--; go("intake"); return; }
+      if (state.formIdx > 0) {
+        state.formIdx--;
+        state.sec = Math.max(0, intakePages().length - 1);
+        go("intake");
+        return;
+      }
+      go("pick");
+    },
     "i-check": function (el) {
       var id = el.getAttribute("data-item"), a = ia(id);
       if (a.v === true) {
@@ -2712,13 +3231,61 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       if (part) { a.v = a.v && typeof a.v === "object" ? a.v : {}; cur = a.v[part]; } else cur = a.v;
       var nv;
       if (def.type === "multi") {
-        var arr = Array.isArray(cur) ? cur.slice() : [], k = arr.indexOf(o);
-        if (k >= 0) arr.splice(k, 1); else arr.push(o);
-        nv = def.options.filter(function (x) { return arr.indexOf(x) >= 0; });
+        var arr = Array.isArray(cur) ? cur.slice() : [];
+        var clearOpt = def.clear;
+        if (clearOpt && o === clearOpt) {
+          nv = arr.length === 1 && arr[0] === clearOpt ? undefined : [clearOpt];
+        } else {
+          var k = arr.indexOf(o);
+          if (k >= 0) arr.splice(k, 1); else arr.push(o);
+          if (clearOpt) arr = arr.filter(function (x) { return x !== clearOpt; });
+          nv = def.options.filter(function (x) { return arr.indexOf(x) >= 0; });
+          if (!nv.length) nv = undefined;
+        }
       } else nv = cur === o ? undefined : o;
       if (part) { if (nv === undefined) delete a.v[part]; else a.v[part] = nv; } else if (nv === undefined) delete a.v; else a.v = nv;
       if (itemAnswered(it, a)) a.u = false;
       refreshCard(id);
+    },
+    "i-sev": function (el) {
+      var id = el.getAttribute("data-item"), n = +el.getAttribute("data-n"), a = ia(id);
+      if (a.v === n) delete a.v; else a.v = n;
+      refreshCard(id);
+    },
+    "i-face": function (el) {
+      ia(el.getAttribute("data-item")).face = el.getAttribute("data-face") === "back" ? "back" : "front";
+      refreshCard(el.getAttribute("data-item"));
+    },
+    "i-focus": function (el) {
+      var a = ia(el.getAttribute("data-item"));
+      a.focus = +el.getAttribute("data-i") || 0;
+      refreshCard(el.getAttribute("data-item"));
+    },
+    "i-zone": function (el) {
+      var id = el.getAttribute("data-item"), it = itemById(id); if (!it) return;
+      var view = el.getAttribute("data-view"), zone = el.getAttribute("data-zone"), side = el.getAttribute("data-side");
+      var a = ia(id), marks = Array.isArray(a.v) ? a.v.slice() : [], idx = -1;
+      for (var i = 0; i < marks.length; i++) if (marks[i].view === view && marks[i].zone === zone && marks[i].side === side) idx = i;
+      if (idx >= 0) {
+        marks.splice(idx, 1);
+        a.focus = Math.max(0, marks.length - 1);
+      } else if (marks.length >= (it.max || 5)) {
+        announce("다섯 곳까지 표시할 수 있어요.");
+        return;
+      } else {
+        marks.push({ view: view, zone: zone, side: side, feel: "" });
+        a.focus = marks.length - 1;
+      }
+      if (marks.length) a.v = marks; else delete a.v;
+      a.face = view;
+      refreshCard(id);
+    },
+    "i-feel": function (el) {
+      var a = ia(el.getAttribute("data-item"));
+      if (!Array.isArray(a.v) || !a.v.length) return;
+      var i = Math.min(Math.max(0, a.focus || 0), a.v.length - 1);
+      a.v[i].feel = el.getAttribute("data-feel");
+      refreshCard(el.getAttribute("data-item"));
     },
     "i-unsure": function (el) {
       var id = el.getAttribute("data-item"), it = itemById(id);
@@ -2808,7 +3375,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     }
     function sync() {
       var key = state.screen;
-      if (key === "intake") key += "/" + state.sec;
+      if (key === "intake") key += "/" + (state.formIdx || 0) + "/" + state.sec;
       if (key === "q") key += "/" + curId() + "/" + state.mode + "/" + state.qi;
       if (!handling && state.screen !== "start" && depth < maxDepth && (key !== view || depth === 0)) push();
       view = key;
@@ -2918,7 +3485,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (card) card.classList.toggle("is-on", now);
     if (card && isAlcoholAmount(id)) {
       var pairError = card.querySelector("[data-missing-alcohol-part]"), missing = missingAlcoholPart(a);
-      var msg = alcoholPartMessage(missing);
+      var msg = alcoholPartMessage(missing, it);
       pairError.setAttribute("data-missing-alcohol-part", missing);
       if (pairError.textContent !== msg) pairError.textContent = msg;
     }
