@@ -427,6 +427,19 @@ html { scroll-padding-top: 84px; }
   fill: #F6F1E6; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round;
 }
 .body-hits { position: absolute; inset: 0; }
+.body-pin-layer {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%;
+  border: 0; padding: 0; margin: 0; background: transparent; cursor: crosshair;
+  touch-action: manipulation;
+}
+.body-dot {
+  position: absolute; z-index: 3; width: 22px; height: 22px;
+  margin-left: -11px; margin-top: -11px; border-radius: 50%;
+  background: var(--primary); border: 2px solid #FBF7EE;
+  box-shadow: 0 0 0 1px var(--primary-ink); pointer-events: none;
+}
+.body-dot.focus { box-shadow: 0 0 0 3px var(--primary-soft), 0 0 0 1px var(--primary-ink); }
+.pick-note { display: block; margin-top: .35rem; font-weight: 700; color: var(--primary-ink); }
 .body-hit {
   position: absolute; min-width: 44px; min-height: 44px; padding: 0 .1rem;
   border: 1.5px solid #CDBFA4; border-radius: 10px; background: rgba(251, 247, 238, .92);
@@ -798,6 +811,337 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
 </script>
 <script>
+(function (root, factory) {
+  var data = factory();
+  if (typeof module === "object" && module.exports) module.exports = data;
+  else root.DurationParse = data;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var UNKNOWN = "모른다";
+  var hint = "예) 3일, 3~4일, 3-4개월, 2주 정도. 정확할수록 좋습니다.";
+  var numbers = /([0-9]+(?:\.[0-9]+)?)(?:\s*(?:[~～〜–—-]|에서)\s*([0-9]+(?:\.[0-9]+)?))?/;
+  // Match duration words with Korean modifiers and endings while avoiding substrings like "날씨".
+  var unitWords = /(?:^|[^가-힣])(?:약\s*)?(?:(?:한|두|세|네|몇)\s*)?(어제|하루|이틀|사흘|나흘|반년|개월|주일|년|해|달|주|일|날)(?:정도|쯤|약|전후|가량)?(?:째|부터|까지|간|이나|이상|이하|만|은|는|이|가|을|를)?(?=$|[^가-힣])/;
+  var units = {
+    년: "년", 해: "년", 반년: "년",
+    개월: "개월", 달: "개월",
+    주: "주", 주일: "주",
+    일: "일", 날: "일", 어제: "일", 하루: "일", 이틀: "일", 사흘: "일", 나흘: "일"
+  };
+  var impliedAmounts = { 어제: 1, 하루: 1, 이틀: 2, 사흘: 3, 나흘: 4, 반년: 0.5 };
+
+  function parse(raw) {
+    var text = typeof raw === "string" ? raw.trim() : "";
+    var result = {
+      ok: Boolean(text), unknown: false, text: text,
+      unit: null, amount: null, amountEnd: null, needsUnit: false
+    };
+    if (!text) return result;
+    if (/모른다|모르|모름|기억나지/.test(text)) {
+      result.unknown = true;
+      result.text = UNKNOWN;
+      return result;
+    }
+    if (text === "오늘") {
+      result.unit = "오늘";
+      return result;
+    }
+
+    var numberMatch = numbers.exec(text);
+    var unitMatch = unitWords.exec(text);
+    var unitWord = unitMatch && unitMatch[1];
+    if (unitWord) result.unit = units[unitWord];
+    if (numberMatch) {
+      result.amount = Number(numberMatch[1]);
+      if (numberMatch[2] !== undefined) result.amountEnd = Number(numberMatch[2]);
+      result.needsUnit = result.unit === null;
+    } else if (unitWord && impliedAmounts[unitWord] !== undefined) {
+      result.amount = impliedAmounts[unitWord];
+    }
+    return result;
+  }
+
+  return { UNKNOWN: UNKNOWN, hint: hint, parse: parse };
+});
+
+</script>
+<script>
+/* 지금 불편한 정도: 말로 고르는 5단계(VRS).
+ * 환자에게 숫자를 묻지 않는다. 단계 사이 간격은 같지 않은 순서 척도다.
+ * ordinal은 직원용 코드에서만 쓰고 환자 화면에는 보이지 않는다.
+ */
+(function (root, factory) {
+  var data = factory();
+  if (typeof module === "object" && module.exports) module.exports = data;
+  else root.Vrs = data;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var options = ["없음", "약간", "중간", "심함", "참기 어려움"];
+  var ordinal = { "없음": 0, "약간": 1, "중간": 2, "심함": 3, "참기 어려움": 4 };
+
+  function isOption(value) {
+    return typeof value === "string" && options.indexOf(value) !== -1;
+  }
+
+  function formatForReport(value) {
+    var n;
+    if (isOption(value)) return value;
+    if (typeof value === "number") n = value;
+    else if (typeof value === "string" && /^\d{1,2}$/.test(value)) n = Number(value);
+    else return "";
+    if (!isFinite(n) || n < 0 || n > 10 || Math.floor(n) !== n) return "";
+    return n + "/10";
+  }
+
+  return {
+    options: options,
+    ordinal: ordinal,
+    label: "지금 불편한 정도",
+    hint: "가까운 말을 눌러 주세요.",
+    isOption: isOption,
+    formatForReport: formatForReport
+  };
+});
+
+</script>
+<script>
+/* 인체 그림 위 손가락 핀포인트 통증 표시 좌표 계산.
+ * 좌·우는 x<50으로 판별하지 않고 히트된 영역 박스의 side를 그대로 따른다.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.BodyPin = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var SNAP_MAX_DIST = 8;
+  var SAME_SPOT_DIST = 3;
+  var keys = ["view", "zone", "side", "feel", "x", "y"];
+
+  function isFiniteNum(v) {
+    return typeof v === "number" && isFinite(v);
+  }
+
+  function clampRound(v) {
+    var clamped = v < 0 ? 0 : (v > 100 ? 100 : v);
+    var rounded = Math.round(clamped * 10) / 10;
+    return rounded === 0 ? 0 : rounded;
+  }
+
+  function normalize(x, y) {
+    if (!isFiniteNum(x) || !isFiniteNum(y)) return null;
+    return { x: clampRound(x), y: clampRound(y) };
+  }
+
+  function compareKo(a, b) {
+    return a.localeCompare(b, "ko");
+  }
+
+  function parseKey(key) {
+    var sep = key.indexOf("|");
+    if (sep === -1) return { zone: key, side: "" };
+    return { zone: key.slice(0, sep), side: key.slice(sep + 1) };
+  }
+
+  function locate(view, x, y, boxes) {
+    var pt = normalize(x, y);
+    if (!pt) return null;
+    if (view !== "front" && view !== "back") return null;
+    if (!boxes || typeof boxes !== "object") return null;
+    var viewBoxes = boxes[view];
+    if (!viewBoxes || typeof viewBoxes !== "object") return null;
+
+    var hitKey = null;
+    var hitArea = Infinity;
+    var nearKey = null;
+    var nearDist = Infinity;
+
+    for (var key in viewBoxes) {
+      if (!Object.prototype.hasOwnProperty.call(viewBoxes, key)) continue;
+      var box = viewBoxes[key];
+      if (!box || box.length < 4) continue;
+
+      var left = box[0];
+      var top = box[1];
+      var width = box[2];
+      var height = box[3];
+      if (!isFiniteNum(left) || !isFiniteNum(top) || !isFiniteNum(width) || !isFiniteNum(height)) continue;
+
+      if (left <= pt.x && pt.x <= left + width && top <= pt.y && pt.y <= top + height) {
+        var area = width * height;
+        if (hitKey === null || area < hitArea || (area === hitArea && compareKo(key, hitKey) < 0)) {
+          hitKey = key;
+          hitArea = area;
+        }
+      } else {
+        var cx = left + width / 2;
+        var cy = top + height / 2;
+        var dx = pt.x - cx;
+        var dy = pt.y - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist <= SNAP_MAX_DIST) {
+          if (nearKey === null || dist < nearDist || (dist === nearDist && compareKo(key, nearKey) < 0)) {
+            nearKey = key;
+            nearDist = dist;
+          }
+        }
+      }
+    }
+
+    var chosenKey = hitKey !== null ? hitKey : nearKey;
+    if (chosenKey === null) return null;
+
+    var parsed = parseKey(chosenKey);
+    return {
+      zone: parsed.zone,
+      side: parsed.side,
+      x: pt.x,
+      y: pt.y
+    };
+  }
+
+  function sameSpot(a, b) {
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    if (typeof a.view !== "string" || !a.view || a.view !== b.view) return false;
+    if (!isFiniteNum(a.x) || !isFiniteNum(a.y) || !isFiniteNum(b.x) || !isFiniteNum(b.y)) return false;
+    var dx = a.x - b.x;
+    var dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy) < SAME_SPOT_DIST;
+  }
+
+  return {
+    normalize: normalize,
+    locate: locate,
+    sameSpot: sameSpot,
+    keys: keys
+  };
+});
+
+</script>
+<script>
+/* 간단 예진 답으로, 같은 세션에 채울 자가진단 체크리스트 id를 고른다.
+ * 체크리스트 문장은 쓰지 않는다. id 순서는 inflammation, sleep, autonomic, gut, pain, menopause.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.BriefMatch = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var ORDER = ["inflammation", "sleep", "autonomic", "gut", "pain", "menopause"];
+
+  var SLEEP_CHIPS = ["잠들기 어렵다", "자다가 깬다", "깨면 다시 잠들기 어렵다", "꿈을 많이 꾼다", "자도 개운하지 않다"];
+  var SLEEP_TEXT = ["불면", "수면", "잠들", "꿈을"];
+
+  var DIGEST_CHIPS = ["잘 체한다", "더부룩하다", "가스가 찬다", "속이 쓰리다", "울렁거린다"];
+  var STOOL_CHIPS = ["변비", "무르다", "설사", "보고 나도 시원하지 않다"];
+  var GUT_TEXT = ["변비", "설사", "가스", "소화", "체함", "장염"];
+
+  var PAIN_ZONES = ["목", "어깨", "팔", "팔꿈치", "손목·손", "등", "허리", "엉덩이", "무릎", "종아리", "발목·발"];
+  var PAIN_FEELS = ["아픔", "뻐근함", "저림·찌릿", "당김"];
+  // 목 한 글자는 넣지 않는다. 관련 없는 낱말 안에 들어 있다. 뒷목만 글로 본다.
+  var PAIN_TEXT = ["아프", "통증", "허리", "어깨", "무릎", "저림", "디스크", "뒷목"];
+
+  var HEAT_TEXT = ["갱년", "상열", "홍조", "식은땀", "달아오르", "화끈"];
+  var INFLAMMATION_TEXT = ["염증", "붓", "부종", "구내염"];
+  var AUTONOMIC_TEXT = ["두근", "답답", "어지", "자율신경"];
+
+  function list(input, key) {
+    if (!input || !Array.isArray(input[key])) return [];
+    return input[key];
+  }
+
+  function text(input, key) {
+    if (!input || typeof input[key] !== "string") return "";
+    return input[key];
+  }
+
+  function has(items, value) {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] === value) return true;
+    }
+    return false;
+  }
+
+  function hasAny(items, values) {
+    for (var i = 0; i < values.length; i++) {
+      if (has(items, values[i])) return true;
+    }
+    return false;
+  }
+
+  function hasWord(blob, words) {
+    for (var i = 0; i < words.length; i++) {
+      if (blob.indexOf(words[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function blobOf(input) {
+    return [text(input, "symptom"), text(input, "note"), text(input, "historyNote"), text(input, "medsNote")].join(" ");
+  }
+
+  function ageOf(birth, today) {
+    if (typeof birth !== "string" || !/^[0-9]{6}$/.test(birth)) return null;
+    var yy = parseInt(birth.slice(0, 2), 10);
+    var mm = parseInt(birth.slice(2, 4), 10);
+    var dd = parseInt(birth.slice(4, 6), 10);
+    var pivot = today.getUTCFullYear() % 100;
+    var year = (yy > pivot ? 1900 : 2000) + yy;
+    var probe = new Date(Date.UTC(year, mm - 1, dd));
+    if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== mm - 1 || probe.getUTCDate() !== dd) return null;
+    var age = today.getUTCFullYear() - year;
+    var month = today.getUTCMonth() + 1;
+    var date = today.getUTCDate();
+    if (month < mm || (month === mm && date < dd)) age -= 1;
+    return age;
+  }
+
+  function match(input, today) {
+    if (!(today instanceof Date) || isNaN(today.getTime())) today = new Date();
+
+    var blob = blobOf(input);
+    var sleepOn = hasAny(list(input, "sleep"), SLEEP_CHIPS) || hasWord(blob, SLEEP_TEXT);
+    var gutOn = hasAny(list(input, "digest"), DIGEST_CHIPS) ||
+      hasAny(list(input, "stool"), STOOL_CHIPS) ||
+      has(list(input, "meds"), "진통소염제") ||
+      hasWord(blob, GUT_TEXT);
+    var painOn = hasAny(list(input, "zones"), PAIN_ZONES) ||
+      hasAny(list(input, "feels"), PAIN_FEELS) ||
+      hasWord(blob, PAIN_TEXT);
+    var heatOn = hasWord(blob, HEAT_TEXT);
+    var inflammationOn = has(list(input, "feels"), "붓기") || hasWord(blob, INFLAMMATION_TEXT);
+    var autonomicOn = has(list(input, "safety"), "가슴이 답답하거나 숨이 찬다") ||
+      (sleepOn && gutOn) ||
+      hasWord(blob, AUTONOMIC_TEXT);
+    var age = ageOf(text(input, "birth"), today);
+    var menopauseOn = blob.indexOf("갱년") !== -1 ||
+      (text(input, "sex") === "여성" && age !== null && age >= 45 && (sleepOn || heatOn));
+
+    var on = {
+      inflammation: inflammationOn,
+      sleep: sleepOn,
+      autonomic: autonomicOn,
+      gut: gutOn,
+      pain: painOn,
+      menopause: menopauseOn
+    };
+    var ids = [];
+    for (var i = 0; i < ORDER.length; i++) {
+      if (on[ORDER[i]]) ids.push(ORDER[i]);
+    }
+    return ids;
+  }
+
+  return { match: match };
+});
+
+</script>
+<script>
 /* 간단 예진(brief)과 상세 예진(yejin).
  * 상세 문항은 예진 설문지 결과지 칸과 짝을 맞춘다.
  * 간단에서 받은 주소·기간·아픈 곳·치료·병·약·잠·소화·대소변은 상세에서 다시 묻지 않는다.
@@ -852,17 +1196,23 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   var brief = {
     id: "brief",
     title: "간단 예진",
-    version: "visit-1",
+    version: "visit-2",
     intro: "1~2분이면 됩니다. 해당하는 것을 누르고, 없는 항목은 비워 두세요.",
     sections: [
       { id: "today", title: "오늘 불편한 것", pageSize: 8, showIf: null, items: [
         fast(text("today.symptom", "오늘 가장 불편한 곳과 증상을 한 줄로 적어 주세요.", { hint: "예) 오른쪽 허리가 펴지지 않음" })),
-        fast(single("today.duration", "얼마나 됐나요?", ["오늘", "며칠", "몇 주", "몇 달", "1년 이상"])),
-        fast(num("today.severity", "지금 불편한 정도", "점", 0, 10, 1, { hint: "0은 거의 없음, 10은 가장 심함" })),
+        fast(text("today.duration", "언제부터인가요?", {
+          hint: "예) 3일, 3~4일, 3-4개월, 2주 정도. 정확할수록 좋습니다.",
+          placeholder: "3일, 3~4일, 2주",
+          unknownLabel: "모른다"
+        })),
+        fast(single("today.severity", "지금 불편한 정도", ["없음", "약간", "중간", "심함", "참기 어려움"], {
+          hint: "가까운 말을 눌러 주세요."
+        })),
         fast({
-          id: "today.body", type: "body", label: "아픈 곳을 그림에서 눌러 주세요.", source: "인체 그림",
+          id: "today.body", type: "body", label: "아픈 곳을 그림에서 손가락으로 찍어 주세요.", source: "인체 그림",
           views: ["front", "back"], zones: { front: FRONT, back: BACK }, feels: FEELS, max: 5,
-          hint: "앞·뒤를 바꿔 가며 누르고, 느낌 하나를 고르세요. 다섯 곳까지, 다시 누르면 지워집니다."
+          hint: "앞·뒤를 바꿔 가며 정확한 자리를 찍고, 느낌 하나를 고르세요. 다섯 곳까지, 같은 자리를 다시 누르면 지워집니다."
         })
       ]},
       { id: "background", title: "치료 · 병 · 약", pageSize: 12, showIf: null, items: [
@@ -2210,7 +2560,12 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (it.type === "body") {
       var marks = (Array.isArray(a.v) ? a.v : []).filter(function (m) {
         return m && m.view && m.zone && m.side && m.feel;
-      }).map(function (m) { return { view: m.view, zone: m.zone, side: m.side, feel: m.feel }; });
+      }).map(function (m) {
+        var out = { view: m.view, zone: m.zone, side: m.side, feel: m.feel };
+        var pt = typeof BodyPin !== "undefined" && BodyPin.normalize ? BodyPin.normalize(m.x, m.y) : null;
+        if (pt) { out.x = pt.x; out.y = pt.y; }
+        return out;
+      });
       o.value = marks;
       o.display = valDisplay("body", marks);
       return o;
@@ -2364,13 +2719,16 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     },
 
     pick: function () {
+      syncBriefChecks();
       var cards = CL.map(function (c) {
         var on = state.picks.indexOf(c.id) >= 0;
         var n = FLAT[c.id].length;
         var done = state.answers[c.id] ? answeredCount(c.id) : 0;
+        var note = state.autoChecks && state.autoChecks.indexOf(c.id) >= 0
+          ? '<span class="pick-note">간단 예진에 관련 내용이 있어 함께 작성합니다.</span>' : "";
         return '<button type="button" class="pick" data-action="pick" data-id="' + c.id + '" data-testid="pick-' + c.id + '" aria-pressed="' + on + '">' +
           '<span class="pick-top"><span class="pick-ico">' + CL_ICON[c.id] + '</span><span class="pick-title">' + esc(c.title) + "</span></span>" +
-          '<span class="pick-desc">' + esc(c.desc) + "</span>" +
+          '<span class="pick-desc">' + esc(c.desc) + note + "</span>" +
           '<span class="pick-foot"><span class="pick-meta">문항 ' + n + "개" + (done ? " · " + done + "개 답함" : "") + "</span>" +
           pickState(on) + "</span></button>";
       }).join("");
@@ -2715,18 +3073,27 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       '<path d="M126 196c2 48 0 92-6 150h-16c2-52 4-96 0-150z"/>' +
       "</svg>";
   }
+  function markPoint(m) {
+    if (!m) return null;
+    if (typeof BodyPin !== "undefined" && BodyPin.normalize) {
+      var pt = BodyPin.normalize(m.x, m.y);
+      if (pt) return pt;
+    }
+    var box = (ZONE_BOX[m.view] || {})[m.zone + "|" + m.side];
+    if (!box) return null;
+    return { x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 };
+  }
   function renderBody(it, a) {
     var marks = Array.isArray(a.v) ? a.v : [];
     var face = a.face === "back" ? "back" : "front";
     var focus = marks.length ? Math.min(Math.max(0, a.focus || 0), marks.length - 1) : 0;
-    var zones = (it.zones && it.zones[face]) || [];
     var leftName = face === "back" ? "왼쪽" : "오른쪽";
     var rightName = face === "back" ? "오른쪽" : "왼쪽";
-    var hits = zones.map(function (z, i) {
-      var on = marks.some(function (m) { return m.view === face && m.zone === z.zone && m.side === z.side; });
-      var focused = on && marks[focus] && marks[focus].view === face && marks[focus].zone === z.zone && marks[focus].side === z.side;
-      var box = (ZONE_BOX[face] || {})[z.zone + "|" + z.side] || [40, 40, 18, 6];
-      return '<button type="button" class="body-hit' + (on ? " on" : "") + (focused ? " focus" : "") + '" data-action="i-zone" data-item="' + esc(it.id) + '" data-view="' + face + '" data-zone="' + esc(z.zone) + '" data-side="' + esc(z.side) + '" data-testid="zone-' + face + "-" + i + '" aria-pressed="' + on + '" aria-label="' + esc(z.side + " " + z.zone) + '" style="left:' + box[0] + "%;top:" + box[1] + "%;width:" + box[2] + "%;height:" + box[3] + '%">' + esc(z.zone) + "</button>";
+    var dots = marks.map(function (m, i) {
+      if (m.view !== face) return "";
+      var pt = markPoint(m);
+      if (!pt) return "";
+      return '<span class="body-dot' + (i === focus ? " focus" : "") + '" style="left:' + pt.x + "%;top:" + pt.y + '%"></span>';
     }).join("");
     var cur = marks[focus];
     var feels = "";
@@ -2745,20 +3112,28 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       '<button type="button" class="opt" data-action="i-face" data-item="' + esc(it.id) + '" data-face="front" data-testid="face-front" aria-pressed="' + (face === "front") + '">앞</button>' +
       '<button type="button" class="opt" data-action="i-face" data-item="' + esc(it.id) + '" data-face="back" data-testid="face-back" aria-pressed="' + (face === "back") + '">뒤</button></div>' +
       '<div class="body-figure" data-face="' + face + '"><span class="body-side left">' + leftName + '</span><span class="body-side right">' + rightName + "</span>" +
-      bodySvg() + '<div class="body-hits">' + hits + "</div></div>" +
+      bodySvg() + '<button type="button" class="body-pin-layer" data-action="i-pin" data-item="' + esc(it.id) + '" data-view="' + face + '" data-testid="body-pin" aria-label="아픈 곳을 찍어 주세요"></button>' + dots + "</div>" +
       '<p class="hint">표시 ' + marks.length + " / " + (it.max || 5) + "곳. 그림의 왼쪽·오른쪽은 환자분 몸 기준입니다.</p>" +
       (chips ? '<div class="body-chips">' + chips + "</div>" : "") + feels;
   }
-  function severityChips(it, v) {
-    var html = "";
-    for (var n = 0; n <= 10; n++) {
-      html += '<button type="button" class="opt sev" data-action="i-sev" data-item="' + esc(it.id) + '" data-n="' + n + '" data-testid="sev-' + n + '" aria-pressed="' + (v === n) + '"><span>' + n + "</span></button>";
-    }
-    return '<div class="opts-grid sev-grid" role="group" aria-label="' + esc(it.label) + '">' + html + "</div>";
+  function durationUnitMessage(value) {
+    if (typeof DurationParse === "undefined" || !DurationParse.parse) return "";
+    var parsed = DurationParse.parse(typeof value === "string" ? value : "");
+    return parsed.needsUnit ? "일, 주, 개월, 년 중 하나를 함께 적어 주세요." : "";
+  }
+  function durationCtl(it, v, hintAttr) {
+    var unknown = it.unknownLabel || "모른다";
+    var on = typeof v === "string" && v.trim() === unknown;
+    var msg = durationUnitMessage(v);
+    return textCtl(it.id, null, it, v, it.label, hintAttr) +
+      '<div class="opts-grid" role="group" aria-label="기간을 모를 때">' +
+      '<button type="button" class="opt" data-action="i-unknown" data-item="' + esc(it.id) + '" data-testid="duration-unknown" aria-pressed="' + on + '"><span class="ck">' + I.check + "</span><span>" + esc(unknown) + "</span></button></div>" +
+      '<p class="hint" data-duration-for="' + esc(it.id) + '" data-testid="duration-unit"' + (msg ? "" : " hidden") + ">" + esc(msg) + "</p>";
   }
   function textCtl(id, part, def, v, label, hintAttr) {
     var key = part ? id + "-" + part : id, pa = part ? ' data-part="' + esc(part) + '"' : "";
     var ph = part && def.hint ? ' placeholder="' + esc(def.hint) + '"' : "";
+    if (!ph && def.placeholder) ph = ' placeholder="' + esc(def.placeholder) + '"';
     var aria = ' aria-label="' + esc(label) + '"' + (hintAttr || "");
     return def.multiline ?
       '<textarea class="input area" rows="3" data-text="' + esc(id) + '"' + pa + ph + aria + ' data-testid="item-' + esc(key) + '" maxlength="1000">' + esc(v || "") + "</textarea>" :
@@ -2777,7 +3152,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<span class="tick">' + I.check + '</span><span class="it-check-t">' + questionHtml(it.label) + "</span></button>";
     } else {
       if (!it.hideLabel) head = '<p class="it-q">' + questionHtml(it.label) + "</p>";
-      if (it.id === "today.severity") body = severityChips(it, v);
+      if (it.unknownLabel && it.type === "text") body = durationCtl(it, v, hintAttr);
       else if (it.type === "single" || it.type === "multi") body = optButtons(it.id, null, it.options || [], v, it.type === "multi", it.label, hintAttr);
       else if (it.type === "number") body = numberCtl(it.id, null, it, v, it.label);
       else if (it.type === "time") body = timeCtl(it.id, null, v, it.label);
@@ -2850,7 +3225,58 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     }
     go("intake");
   }
+  function intakeList(id) {
+    var a = state.intake[id];
+    return a && Array.isArray(a.v) ? a.v.slice() : [];
+  }
+  function intakeText(id) {
+    var a = state.intake[id];
+    return a && typeof a.v === "string" ? a.v : "";
+  }
+  function checklistTouched(id) {
+    var a = state.answers[id];
+    return !!a && a.some(function (v) { return v !== null; });
+  }
+  function briefAnswersForMatch() {
+    var marks = intakeList("today.body");
+    return {
+      symptom: intakeText("today.symptom"),
+      note: intakeText("condition.note"),
+      historyNote: intakeText("background.history_note"),
+      medsNote: intakeText("background.meds_note"),
+      feels: marks.map(function (m) { return m && m.feel; }).filter(Boolean),
+      zones: marks.map(function (m) { return m && m.zone; }).filter(Boolean),
+      treatment: intakeList("background.treatment"),
+      conditions: intakeList("background.conditions"),
+      meds: intakeList("background.meds"),
+      sleep: intakeList("condition.sleep"),
+      digest: intakeList("condition.digest"),
+      stool: intakeList("condition.stool"),
+      urine: intakeList("condition.urine"),
+      safety: intakeList("condition.safety"),
+      sex: state.patient.sex || "",
+      birth: state.patient.birth || ""
+    };
+  }
+  function syncBriefChecks() {
+    if (typeof BriefMatch === "undefined" || !BriefMatch.match) return;
+    if (!state.visit.brief && !state.visit.yejin) return;
+    var ids = BriefMatch.match(briefAnswersForMatch(), new Date());
+    var prev = state.autoChecks || [];
+    prev.forEach(function (id) {
+      if (ids.indexOf(id) >= 0 || checklistTouched(id)) return;
+      var i = state.picks.indexOf(id);
+      if (i >= 0) state.picks.splice(i, 1);
+    });
+    ids.forEach(function (id) {
+      if (BY_ID[id] && state.picks.indexOf(id) < 0) state.picks.push(id);
+    });
+    state.picks.sort(function (x, y) { return CL.indexOf(BY_ID[x]) - CL.indexOf(BY_ID[y]); });
+    state.autoChecks = ids.slice();
+    state.picks.forEach(function (id) { if (BY_ID[id]) ans(id); });
+  }
   function finishIntakeForm() {
+    if (formObj() && formObj().id === "brief") syncBriefChecks();
     if (state.formIdx < visitForms().length - 1) {
       state.formIdx++;
       state.sec = 0;
@@ -3123,6 +3549,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="sex"]'), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-v") === state.patient.sex ? "true" : "false"); });
     },
     "picks-next": function () {
+      syncBriefChecks();
       if (!state.picks.length && !visitOn()) {
         document.getElementById("err-pick").innerHTML = I.alert + "<span>작성할 것을 하나 이상 골라 주세요.</span>";
         return;
@@ -3247,9 +3674,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       if (itemAnswered(it, a)) a.u = false;
       refreshCard(id);
     },
-    "i-sev": function (el) {
-      var id = el.getAttribute("data-item"), n = +el.getAttribute("data-n"), a = ia(id);
-      if (a.v === n) delete a.v; else a.v = n;
+    "i-unknown": function (el) {
+      var id = el.getAttribute("data-item"), it = itemById(id); if (!it) return;
+      var a = ia(id), label = it.unknownLabel || "모른다";
+      if (typeof a.v === "string" && a.v.trim() === label) delete a.v; else a.v = label;
       refreshCard(id);
     },
     "i-face": function (el) {
@@ -3261,11 +3689,31 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       a.focus = +el.getAttribute("data-i") || 0;
       refreshCard(el.getAttribute("data-item"));
     },
-    "i-zone": function (el) {
-      var id = el.getAttribute("data-item"), it = itemById(id); if (!it) return;
-      var view = el.getAttribute("data-view"), zone = el.getAttribute("data-zone"), side = el.getAttribute("data-side");
+    "i-pin": function (el, ev) {
+      var id = el.getAttribute("data-item"), it = itemById(id); if (!it || !ev) return;
+      if (typeof BodyPin === "undefined" || !BodyPin.locate) return;
+      if (!ev.clientX && !ev.clientY && !ev.detail) {
+        announce("그림 위의 아픈 곳을 찍어 주세요.");
+        return;
+      }
+      var view = el.getAttribute("data-view") === "back" ? "back" : "front";
+      var figure = el.closest(".body-figure");
+      if (!figure) return;
+      var rect = figure.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var located = BodyPin.locate(view, ((ev.clientX - rect.left) / rect.width) * 100, ((ev.clientY - rect.top) / rect.height) * 100, ZONE_BOX);
+      if (!located) {
+        announce("그림 안의 아픈 곳을 찍어 주세요.");
+        return;
+      }
       var a = ia(id), marks = Array.isArray(a.v) ? a.v.slice() : [], idx = -1;
-      for (var i = 0; i < marks.length; i++) if (marks[i].view === view && marks[i].zone === zone && marks[i].side === side) idx = i;
+      for (var i = 0; i < marks.length; i++) {
+        if (marks[i].view !== view) continue;
+        var pt = markPoint(marks[i]);
+        if (!pt) continue;
+        var dx = pt.x - located.x, dy = pt.y - located.y;
+        if (Math.sqrt(dx * dx + dy * dy) < 6) { idx = i; break; }
+      }
       if (idx >= 0) {
         marks.splice(idx, 1);
         a.focus = Math.max(0, marks.length - 1);
@@ -3273,7 +3721,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         announce("다섯 곳까지 표시할 수 있어요.");
         return;
       } else {
-        marks.push({ view: view, zone: zone, side: side, feel: "" });
+        marks.push({ view: view, zone: located.zone, side: located.side, feel: "", x: located.x, y: located.y });
         a.focus = marks.length - 1;
       }
       if (marks.length) a.v = marks; else delete a.v;
@@ -3437,7 +3885,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if (!el || el.disabled) return;
     if (el.closest("#modal")) return;
     var fn = ACTIONS[el.getAttribute("data-action")];
-    if (fn) { e.preventDefault(); fn(el); }
+    if (fn) { e.preventDefault(); fn(el, e); }
   });
 
   screenEl.addEventListener("input", function (e) {
@@ -3460,6 +3908,16 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     if ((id = t.getAttribute("data-text"))) {
       part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
       if (part) { a.v = a.v && typeof a.v === "object" ? a.v : {}; a.v[part] = t.value; } else a.v = t.value;
+      if (it && it.unknownLabel) {
+        var unitHint = document.querySelector('[data-duration-for="' + id + '"]');
+        if (unitHint) {
+          var unitMsg = durationUnitMessage(a.v);
+          unitHint.textContent = unitMsg;
+          unitHint.hidden = !unitMsg;
+        }
+        var unknownBtn = document.querySelector('[data-action="i-unknown"][data-item="' + id + '"]');
+        if (unknownBtn) unknownBtn.setAttribute("aria-pressed", typeof a.v === "string" && a.v.trim() === it.unknownLabel ? "true" : "false");
+      }
     } else if ((id = t.getAttribute("data-num"))) {
       part = t.getAttribute("data-part"); it = itemById(id); a = ia(id);
       var def = part ? (it.parts || []).filter(function (p) { return p.id === part; })[0] : it;
