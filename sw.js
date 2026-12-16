@@ -7,7 +7,7 @@
  */
 'use strict';
 
-var VERSION = '23282c9a54';
+var VERSION = 'f4f1c1bd33';
 var PRECACHE = ["./", "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon.svg", "./icons/maskable-512.png", "./icons/maskable.svg", "./index.html", "./manifest.webmanifest"];
 var PREFIX = 'ckl-';
 var SHELL_CACHE = PREFIX + 'shell-' + VERSION;

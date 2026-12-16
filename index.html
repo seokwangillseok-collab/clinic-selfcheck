@@ -2227,7 +2227,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function visitForms() {
     var list = [];
     if (!state.visit) return list;
-    if (state.visit.brief || state.visit.yejin) { var b = formById("brief"); if (b) list.push(b); }
+    if (state.visit.brief) { var b = formById("brief"); if (b) list.push(b); }
     if (state.visit.yejin) { var y = formById("yejin"); if (y) list.push(y); }
     return list;
   }
@@ -2703,8 +2703,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<div class="field"><label class="label" for="f-name">성함 <span class="tag">필수</span></label>' +
         '<input class="input" id="f-name" data-testid="name" type="text" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="예: 홍길동" value="' + esc(p.name) + '" aria-describedby="err-name">' +
         '<div class="err" id="err-name" role="alert"></div></div>' +
-        '<div class="field"><label class="label" for="f-birth">생년월일 6자리 <span class="tag optional">선택</span></label>' +
-        '<input class="input birth" id="f-birth" data-testid="birth" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="예: 560312" value="' + esc(p.birth) + '" aria-describedby="hint-birth err-birth">' +
+        '<div class="field"><label class="label" for="f-birth">생년월일 6자리 <span class="tag">필수</span></label>' +
+        '<input class="input birth" id="f-birth" data-testid="birth" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="예: 560312" value="' + esc(p.birth) + '" aria-required="true" aria-describedby="hint-birth err-birth">' +
         '<p class="hint" id="hint-birth">' + birthHint(p.birth) + "</p>" +
         '<div class="err" id="err-birth" role="alert"></div></div>' +
         '<div class="field" role="group" aria-labelledby="lbl-visit"><div class="label" id="lbl-visit">진료 구분 <span class="tag">필수</span></div>' +
@@ -2741,9 +2741,14 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
             '<span class="pick-desc">' + esc(desc) + "</span>" +
             '<span class="pick-foot"><span class="pick-meta" id="' + id + '-count" aria-live="polite">' + formCountText(form) + "</span>" + pickState(on) + "</span></button>";
         }
+        var returning = state.patient.visitType === "재진";
         visit = '<section class="zone zone-herbal"><h2 class="zone-title">예진</h2><div class="picks">' +
-          visitCard("brief", "1~2분이면 됩니다. 오늘 불편한 곳, 아픈 부위, 치료와 병, 잠·소화·대소변을 짧게 적습니다.", state.visit.brief) +
-          visitCard("yejin", "예진 설문지를 이어서 적습니다. 간단 예진을 먼저 하고, 이미 적은 내용은 다시 묻지 않습니다.", state.visit.yejin) +
+          visitCard("brief", returning
+            ? "오래간만이거나 증상, 다친 이유가 달라졌으면 이 설문도 작성합니다. 오늘 불편한 곳, 아픈 부위, 치료와 병, 잠·소화·대소변을 짧게 적습니다."
+            : "1~2분이면 됩니다. 오늘 불편한 곳, 아픈 부위, 치료와 병, 잠·소화·대소변을 짧게 적습니다.", state.visit.brief) +
+          visitCard("yejin", returning
+            ? "상세 설문만 골라도 됩니다. 오래간만이거나 증상이 달라졌으면 간단 예진도 함께 고르세요. 주소, 기간, 아픈 곳, 치료와 병, 잠·소화·대소변은 간단 예진을 함께 골랐을 때만 묻습니다."
+            : "예진 설문지를 이어서 적습니다. 초진은 간단 예진과 함께 작성하고, 이미 적은 내용은 다시 묻지 않습니다.", state.visit.yejin) +
           "</div>" +
           (state.visit.yejin && !state.patient.sex ? '<div class="sex-need card" id="sex-need"><p class="label">상세 예진에는 성별이 필요해요</p>' + sexButtons() + "</div>" : "") +
           "</section>";
@@ -2777,7 +2782,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<p class="q-count" aria-label="' + sections.length + "개 영역 중 " + sectionNumber + '번째">영역 <b>' + sectionNumber + "</b> / " + sections.length + "</p></div>" +
         '<div class="progress" role="progressbar" aria-label="문진표 진행" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + (state.sec + 1) + '"><i style="width:' + ((state.sec + 1) / n * 100) + '%"></i></div>' +
         '<h1 class="title sec-title" tabindex="-1" data-focus data-testid="page-' + esc(sec.id) + "-" + page.number + '">' + title + "</h1>" +
-        (state.sec === 0 && f.intro ? '<p class="intro card">' + I.info + "<span>" + questionHtml(f.intro) + "</span></p>" : "") +
+        (state.sec === 0 && shownIntro(f) ? '<p class="intro card">' + I.info + "<span>" + questionHtml(shownIntro(f)) + "</span></p>" : "") +
         briefRecap() +
         '<p class="lead sec-lead">해당하는 것만 표시하세요. 모르면 비워 두셔도 됩니다.</p>' +
         (sec.note && (page.number === 1 || sec.id === "temper") ? '<p class="note-box">' + I.info + "<span>" + questionHtml(sec.note) + "</span></p>" : "") +
@@ -2843,7 +2848,9 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         visitCards + cards +
         '<div class="spacer"></div>' +
         '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="submit" data-testid="submit"' + (state.submitting ? " disabled" : "") + "><span>제출하기</span>" + I.send + "</button>" +
-        '<p class="submit-note">제출하시면 결과가 원장님께 전달됩니다.</p>' +
+        '<p class="submit-note" data-testid="submit-note">' + (gasRun() || apiConf().apiUrl
+          ? "제출하시면 결과가 원장님께 전달됩니다."
+          : "이 기기에는 저장 연결이 없습니다. 지금 제출하면 드라이브에 남지 않습니다.") + "</p>" +
         '<div class="nav-row">' + backBtn("이전", "summary-back", "back") + "</div></div>";
     },
 
@@ -2856,6 +2863,15 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
 
     done: function () {
       var nm = state.patient.name.trim();
+      var demo = state.saveResult && state.saveResult.fileId === "demo";
+      if (demo) {
+        return '<section class="center" style="display:flex;flex-direction:column;flex:1">' +
+          '<div class="err-ico">' + I.alert + "</div>" +
+          '<h1 class="title" tabindex="-1" data-focus data-testid="demo-save">드라이브에 저장되지 않았습니다</h1>' +
+          '<p class="lead" role="alert">이 기기에는 저장 주소가 없습니다. 제출 버튼을 눌러도 결과 폴더에는 올라가지 않습니다. 시작 화면 로고를 3초 눌러 관리자 설정에서 API 주소와 키를 저장한 뒤 다시 제출해 주세요.</p>' +
+          '<p class="countdown" aria-live="off"><b id="done-sec">' + Math.round(DONE_MS / 1000) + "</b>초 후 처음 화면으로 돌아갑니다.</p>" +
+          '<button type="button" class="btn btn-primary btn-lg" data-action="restart" data-testid="restart"><span>처음으로</span></button></section>';
+      }
       return '<section class="center" style="display:flex;flex-direction:column;flex:1">' +
         '<div class="status-motion" id="m-success"></div>' +
         '<h1 class="title" tabindex="-1" data-focus>제출되었습니다.<br>데스크에 말씀해 주세요.</h1>' +
@@ -3258,9 +3274,24 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       birth: state.patient.birth || ""
     };
   }
+  function shownIntro(f) {
+    if (!f) return "";
+    if (f.id === "yejin" && !(state.visit && state.visit.brief)) {
+      return "상세 설문만 작성합니다. 주소, 기간, 아픈 곳, 치료와 병, 잠·소화·대소변은 간단 예진에 있습니다.";
+    }
+    return f.intro || "";
+  }
   function syncBriefChecks() {
     if (typeof BriefMatch === "undefined" || !BriefMatch.match) return;
-    if (!state.visit.brief && !state.visit.yejin) return;
+    if (!state.visit.brief) {
+      (state.autoChecks || []).forEach(function (id) {
+        if (checklistTouched(id)) return;
+        var i = state.picks.indexOf(id);
+        if (i >= 0) state.picks.splice(i, 1);
+      });
+      state.autoChecks = [];
+      return;
+    }
     var ids = BriefMatch.match(briefAnswersForMatch(), new Date());
     var prev = state.autoChecks || [];
     prev.forEach(function (id) {
@@ -3403,7 +3434,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     p.name = p.name.replace(/\s+/g, " ");
     set("err-name", p.name.trim() ? "" : "성함을 입력해 주세요.", "f-name");
     var b = p.birth;
-    set("err-birth", !b ? "" : !/^\d{6}$/.test(b) ? "생년월일은 숫자 6자리로 입력해 주세요. (예: 560312)" : !validBirth(b) ? "월(01~12)과 일(01~31)을 다시 확인해 주세요." : "", "f-birth");
+    set("err-birth", !b || !/^\d{6}$/.test(b) ? "생년월일 6자리를 입력해 주세요. (예: 560312)" : !validBirth(b) ? "월(01~12)과 일(01~31)을 다시 확인해 주세요." : "", "f-birth");
     set("err-visit", p.visitType ? "" : "초진 또는 재진을 선택해 주세요.");
     if (first) { try { first.focus(); } catch (e) {} first.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); }
     return ok;
@@ -3509,6 +3540,7 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     restart: resetAll,
     visit: function (el) {
       state.patient.visitType = el.getAttribute("data-v");
+      if (state.patient.visitType !== "재진" && state.visit && state.visit.yejin) state.visit.brief = true;
       pruneHiddenAnswers();
       Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="visit"]'), function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); });
       var e = document.getElementById("err-visit"); if (e) e.innerHTML = "";
@@ -3527,12 +3559,18 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
     },
     "pick-visit": function (el) {
       var id = el.getAttribute("data-id");
+      var returning = state.patient.visitType === "재진";
       if (id === "yejin") {
         if (state.visit.yejin) state.visit.yejin = false;
-        else { state.visit.yejin = true; state.visit.brief = true; }
+        else {
+          state.visit.yejin = true;
+          if (!returning) state.visit.brief = true;
+        }
       } else if (id === "brief") {
-        if (state.visit.brief) { state.visit.brief = false; state.visit.yejin = false; }
-        else state.visit.brief = true;
+        if (state.visit.brief) {
+          state.visit.brief = false;
+          if (!returning) state.visit.yejin = false;
+        } else state.visit.brief = true;
       }
       go("pick", { keepScroll: true, noFocus: true });
       var b = $('[data-testid="pick-' + id + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
