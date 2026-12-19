@@ -350,6 +350,9 @@ html { scroll-padding-top: 84px; }
 .checked-list li svg { width: 1.1em; height: 1.1em; color: var(--primary); margin-top: .3em; }
 
 /* ---------- 요약 ---------- */
+.pick-who { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: .8rem 0 1rem; padding: .9rem 1rem; }
+.pick-who p { margin: 0; font-weight: 700; }
+.pick-who .btn { flex: none; }
 .sum-patient { padding: 1rem 1.1rem; margin-top: 1rem; }
 .sum-patient dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem 1rem; }
 .sum-patient dt { color: var(--ink-soft); }
@@ -2708,7 +2711,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         '<p class="hint" id="hint-birth">' + birthHint(p.birth) + "</p>" +
         '<div class="err" id="err-birth" role="alert"></div></div>' +
         '<div class="field" role="group" aria-labelledby="lbl-visit"><div class="label" id="lbl-visit">진료 구분 <span class="tag">필수</span></div>' +
-        '<div class="seg">' + vbtn("초진", "처음 오셨어요") + vbtn("재진", "다시 오셨어요") + "</div>" +
+        '<div class="seg">' + vbtn("초진", "처음, 오랜만, 새 증상, 보험 변경") + vbtn("재진", "같은 증상으로 이어서") + "</div>" +
+        '<p class="hint" data-testid="visit-help">잘 모르시면 데스크 안내에 따라 골라 주세요.</p>' +
         '<div class="err" id="err-visit" role="alert"></div></div>' +
         '<div class="field" role="group" aria-labelledby="lbl-sex"><div class="label" id="lbl-sex">성별 <span class="tag optional">상세 예진 작성 시 필요</span></div>' +
         sexButtons() + '<div class="err" id="err-sex" role="alert"></div></div>' +
@@ -2742,19 +2746,23 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
             '<span class="pick-foot"><span class="pick-meta" id="' + id + '-count" aria-live="polite">' + formCountText(form) + "</span>" + pickState(on) + "</span></button>";
         }
         var returning = state.patient.visitType === "재진";
-        visit = '<section class="zone zone-herbal"><h2 class="zone-title">예진</h2><div class="picks">' +
-          visitCard("brief", returning
-            ? "오래간만이거나 증상, 다친 이유가 달라졌으면 이 설문도 작성합니다. 오늘 불편한 곳, 아픈 부위, 치료와 병, 잠·소화·대소변을 짧게 적습니다."
-            : "1~2분이면 됩니다. 오늘 불편한 곳, 아픈 부위, 치료와 병, 잠·소화·대소변을 짧게 적습니다.", state.visit.brief) +
+        visit = '<section class="zone zone-herbal"><h2 class="zone-title">예진</h2>' +
+          '<p class="hint" data-testid="visit-rule">오랜만·새 증상·보험이 바뀌었으면 간단 예진, 같은 증상이면 상세 예진만 고르세요.</p><div class="picks">' +
+          visitCard("brief", "1~2분. 오늘 불편한 증상, 아픈 부위, 치료·약, 기본 상태를 짧게 적습니다.", state.visit.brief) +
           visitCard("yejin", returning
-            ? "상세 설문만 골라도 됩니다. 오래간만이거나 증상이 달라졌으면 간단 예진도 함께 고르세요. 주소, 기간, 아픈 곳, 치료와 병, 잠·소화·대소변은 간단 예진을 함께 골랐을 때만 묻습니다."
-            : "예진 설문지를 이어서 적습니다. 초진은 간단 예진과 함께 작성하고, 이미 적은 내용은 다시 묻지 않습니다.", state.visit.yejin) +
+            ? "같은 증상으로 다시 오신 분은 이것만 골라도 됩니다. 오늘 증상, 아픈 부위, 약은 묻지 않습니다."
+            : "체질과 생활까지 자세히 적을 때 함께 고르세요. 겹치는 내용은 다시 묻지 않습니다.", state.visit.yejin) +
           "</div>" +
+          (returning && state.visit.yejin && !state.visit.brief
+            ? '<p class="note-box" data-testid="yejin-only-note">' + I.info + "<span>상세 예진만 작성합니다. 오랜만이거나 증상·보험이 달라졌으면 위에서 간단 예진도 눌러 주세요.</span></p>"
+            : "") +
           (state.visit.yejin && !state.patient.sex ? '<div class="sex-need card" id="sex-need"><p class="label">상세 예진에는 성별이 필요해요</p>' + sexButtons() + "</div>" : "") +
           "</section>";
       }
       return '<h1 class="title" tabindex="-1" data-focus>무엇을 작성할까요?</h1>' +
-        '<p class="lead">필요한 것을 <b>여러 개</b> 골라도 됩니다.</p>' +
+        '<section class="card pick-who" data-testid="pick-who"><p><b>' + esc(state.patient.name.trim() || "이름 없음") + "</b> · " + esc(state.patient.visitType || "진료 구분 없음") + "</p>" +
+        '<button type="button" class="btn btn-ghost" data-action="to-info" data-testid="pick-edit-info">' + I.edit + "<span>정보 고치기</span></button></section>" +
+        '<p class="lead">필요한 것을 <b>여러 개</b> 골라도 됩니다. 체크리스트는 안내받은 것만 고르세요.</p>' +
         visit +
         '<section class="zone"><h2 class="zone-title">자가진단 체크리스트</h2><div class="picks">' + cards + "</div></section>" +
         '<div class="spacer"></div>' +
@@ -2774,7 +2782,10 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       var sectionNumber = page.sectionNumber;
       var title = esc(sec.title) + (page.total > 1 ? ' <small class="page-number">(' + page.number + "/" + page.total + ")</small>" : "");
       var nxt = -1; for (var i = 0; i < state.picks.length; i++) if (!isComplete(state.picks[i])) { nxt = i; break; }
-      var nextLabel = !last ? "다음 영역" : !formLast ? "다음: " + forms[state.formIdx + 1].title : nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : "확인 화면으로";
+      var added = addedChecksPreview();
+      var nextLabel = !last ? "다음 영역" : !formLast ? "다음: " + forms[state.formIdx + 1].title : nxt >= 0 ? "다음: " + BY_ID[state.picks[nxt]].title : added.length ? "다음: " + BY_ID[added[0]].title : "확인 화면으로";
+      var addedNote = added.length ? '<p class="note-box" data-testid="added-checks">' + I.info + "<span>적어 주신 내용에 따라 " +
+        added.map(function (id) { return BY_ID[id].title + " " + FLAT[id].length + "문항"; }).join(", ") + "을 더 여쭤봅니다.</span></p>" : "";
       var backLabel = state.sec > 0 ? "이전 영역" : state.formIdx > 0 ? "이전: " + forms[state.formIdx - 1].title : "작성할 것 선택";
       return '<div class="q-top">' +
         '<button type="button" class="btn btn-ghost" data-action="to-picks" data-testid="to-picks">' + I.back + "<span>작성할 것 선택</span></button></div>" +
@@ -2785,7 +2796,8 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
         (state.sec === 0 && shownIntro(f) ? '<p class="intro card">' + I.info + "<span>" + questionHtml(shownIntro(f)) + "</span></p>" : "") +
         briefRecap() +
         '<p class="lead sec-lead">해당하는 것만 표시하세요. 모르면 비워 두셔도 됩니다.</p>' +
-        (sec.note && (page.number === 1 || sec.id === "temper") ? '<p class="note-box">' + I.info + "<span>" + questionHtml(sec.note) + "</span></p>" : "") +
+        (sectionNote(sec, page) ? '<p class="note-box" data-testid="section-note">' + I.info + "<span>" + questionHtml(sectionNote(sec, page)) + "</span></p>" : "") +
+        addedNote +
         renderSectionItems(page.groups) +
         '<div class="spacer"></div>' +
         '<div class="dock"><button type="button" class="btn btn-primary btn-lg btn-block" data-action="sec-next" data-testid="sec-next"><span>' + esc(nextLabel) + "</span>" + I.next + "</button>" +
@@ -3277,9 +3289,26 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
   function shownIntro(f) {
     if (!f) return "";
     if (f.id === "yejin" && !(state.visit && state.visit.brief)) {
-      return "상세 설문만 작성합니다. 주소, 기간, 아픈 곳, 치료와 병, 잠·소화·대소변은 간단 예진에 있습니다.";
+      return "상세 설문만 작성합니다. 오늘 불편한 증상, 아픈 부위, 약이 달라졌으면 왼쪽 위 「작성할 것 선택」에서 간단 예진을 추가하세요.";
     }
     return f.intro || "";
+  }
+  function sectionNote(sec, page) {
+    if (!sec || !sec.note) return "";
+    if ((page.number !== 1 && sec.id !== "temper")) return "";
+    if (!(state.visit && state.visit.brief) && sec.note.indexOf("간단 예진") >= 0) return "";
+    return sec.note;
+  }
+  function addedChecksPreview() {
+    if (typeof BriefMatch === "undefined" || !BriefMatch.match) return [];
+    if (!state.visit || !state.visit.brief) return [];
+    var f = formObj();
+    if (!f || f.id !== "brief") return [];
+    if (state.formIdx < visitForms().length - 1) return [];
+    var pages = intakePages();
+    if (!pages.length || state.sec < pages.length - 1) return [];
+    var ids = BriefMatch.match(briefAnswersForMatch(), new Date());
+    return ids.filter(function (id) { return BY_ID[id] && state.picks.indexOf(id) < 0; });
   }
   function syncBriefChecks() {
     if (typeof BriefMatch === "undefined" || !BriefMatch.match) return;
@@ -3545,7 +3574,11 @@ window.APP_CONFIG = { apiUrl: "", apiKey: "" };
       Array.prototype.forEach.call(screenEl.querySelectorAll('[data-action="visit"]'), function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); });
       var e = document.getElementById("err-visit"); if (e) e.innerHTML = "";
     },
-    "info-next": function () { if (validateInfo()) go("pick"); },
+    "info-next": function () {
+      if (!validateInfo()) return;
+      if (state.patient.visitType !== "재진") state.visit.brief = true;
+      go("pick");
+    },
     "to-info": function () { go("info"); },
     pick: function (el) {
       var id = el.getAttribute("data-id"), i = state.picks.indexOf(id);
